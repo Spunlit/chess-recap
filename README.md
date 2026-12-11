@@ -1,22 +1,35 @@
 # ChessRecap
 
-A Telegram bot and Mini App that reviews chess games. Send it a Chess.com or Lichess link, a PGN or just the moves: a few seconds later you get every move graded (brilliant, great, best… mistake, miss, blunder), a report you can scrub through, a share card and a replay video.
+[![CI](https://github.com/Spunlit/chess-recap/actions/workflows/ci.yml/badge.svg)](https://github.com/Spunlit/chess-recap/actions/workflows/ci.yml)
+
+**A Telegram bot and Mini App that reviews your chess games.** Send it a Chess.com or Lichess link, a PGN or just the moves. About ten seconds later every move has a grade, a reason and a better idea, and you can replay the whole game as a video.
 
 <p>
-  <img src="docs/report.jpg" width="260" alt="Report screen: board with a Mistake badge on 9...b5, the best move as an arrow, eval graph over the move strip">
-  <img src="docs/coach.jpg" width="260" alt="Coach card for 9...b5: the problem (White answers Nxb5 and wins material), the best move Na6 with its line, other good moves">
-  <img src="docs/replay.gif" width="260" alt="Replay video: the game plays move by move with a class badge on every move and the eval graph drawn as it goes">
+  <img src="docs/report.jpg" width="250" alt="Report: board with a Brilliant badge on 22.Qf6+, the eval graph above the move strip">
+  <img src="docs/coach.jpg" width="250" alt="Coach card for 20...Na6, a blunder: White answers Nxg7+ and mates in 3; the best move Ba6 with its line">
+  <img src="docs/replay.gif" width="250" alt="Replay video: the game move by move with a grade on every move and the eval graph drawn as it goes">
 </p>
 
-<img src="docs/card.png" width="612" alt="Share card: who won, accuracy, who was better move by move with the key moves named, class counts">
+> **Want to try it?** The bot runs on my own machine and is open to people I add. Write to me on Telegram **[@kalilaisatay](https://t.me/kalilaisatay)** or by email **isatay97.k@gmail.com**, and I'll give you access.
 
-*Screens show Morphy's Opera Game (Paris, 1858).*
+## A game, start to finish
 
-## What it does
+| | |
+| --- | --- |
+| <img src="docs/home.jpg" width="260" alt="Home: Chess.com, Lichess and PGN tabs, a username and the player's recent games"> | **1. Pick a game.** Enter your Chess.com or Lichess username and your recent games appear; *Sync* pulls the new ones. Or paste a PGN, a move list or a game link. In the chat you can just send the link to the bot. |
+| <img src="docs/analyzing.jpg" width="260" alt="Analyzing screen: the board replays the game as positions are checked, 50%, 23 of 46 positions, about 5 s left"> | **2. Watch it think.** The progress is real: the board replays the game as Stockfish works through it, with an honest count of positions and the time left. A 40-move game takes about 9 seconds. |
+| <img src="docs/report.jpg" width="260" alt="Review tab: players with accuracy, the board with the move's grade and the best move as an arrow, the eval graph over the move strip"> | **3. Scrub through the review.** Every move gets one of ten grades, from *Brilliant* to *Blunder*, shown on the board. The eval graph shows who was better; under it, one colored tick per move. Drag along it, swipe the board or use the arrows. |
+| <img src="docs/coach.jpg" width="260" alt="Coach card: the problem with the engine line, the best move with its line, other good moves"> | **4. Read why.** Each move says what went wrong in plain words: a piece left unprotected, a fork, material lost a few moves later, a missed win, a mate. Then the best move and other good ones, each with its line; tap any move in a line to see it on the board. Every claim is checked against the line it is shown with. |
+| <img src="docs/summary.jpg" width="260" alt="Summary tab: accuracy for both players, Replay with a Video (MP4) or GIF choice, key moments"> | **5. See the big picture.** Accuracy for both players and the key moments (brilliant moves, mistakes, blunders), each one tap away from the board. Send the replay to your chat as an MP4 video or a GIF. |
+| <img src="docs/counts.jpg" width="260" alt="Every move: a table of grades per player, from Brilliant to Blunder"> | **6. Count it up.** How many moves of each grade each player made. |
 
-- **Chat:** paste a link, a PGN or a move list → real progress (`Analyzing… 18/81`) → summary, a **View report** button, a share card and a looping replay.
-- **Mini App:** Chess.com / Lichess / PGN tabs. Enter your username, pick a game from your history, tap **Sync** for new games.
-- **Report:** accuracy for both players, eval graph above the *move fingerprint* (one colored tick per move — also the scrubber), board with the class badge and the engine's best-move arrow, a short explanation for every move, class counts.
+### Share card and replay
+
+The bot also sends a picture of the game to share, and the replay video: the board plays the game move by move, a grade on every move, the eval graph drawn as it goes, and a summary at the end.
+
+<img src="docs/card.png" width="720" alt="Share card: Adolf Anderssen won, accuracy 84.5 to 77.2, who was better move by move with the key moves marked, the count of each grade">
+
+*Screens show the Immortal Game, Anderssen vs Kieseritzky, London 1851. The game list shows Hikaru Nakamura's public Chess.com games.*
 
 ## How it works
 
@@ -24,13 +37,14 @@ A Telegram bot and Mini App that reviews chess games. Send it a Chess.com or Lic
 Telegram ── bot (grammY, long polling) ──┐
                                          ├─ app: Mini App server + JSON API + SQLite cache
 Telegram Mini App ── cloudflared tunnel ─┘        │
-                                                   └─ HTTP ─ worker: Stockfish 19 pool (8 engines)
+                                                   └─ HTTP ─ worker: Stockfish 19 pool (up to 12 engines)
 ```
 
 - **Games** come only from official APIs: the Chess.com Published-Data API (player archives) and the Lichess export API. A Chess.com link carries no username, so the bot asks once for yours and finds the game in your archive.
 - **Analysis** runs in a separate worker process on `127.0.0.1`. Every position is searched at depth 16 with MultiPV 3 (the best move plus two alternatives) by a pool of Stockfish engines, capped at 1.5M nodes per position so one hard position cannot hold up the report. Each position starts with a fresh hash, so the same game always gets the same report. A 100-ply game takes about 9 s on a 16-core laptop. Classes use the loss of winning chances (Lichess win-% model), plus rules for misses, only-moves and sacrifices. Every line shown is engine output.
 - **Security:** every Mini App API call carries Telegram `initData`, checked with HMAC; only allowed Telegram users get answers; the worker never listens outside localhost; the bot token lives in `.env` only and is redacted from logs; strict CSP on the Mini App.
-- **Media:** the share card and replay frames are SVG rendered with resvg; frames are joined into MP4 with ffmpeg in a child process, so the bot never blocks.
+- **Explanations:** the reason for each move is read off the engine line, not guessed from the board: who takes what, what is attacked, when material changes hands, when mate comes. A test plays every line shown and checks each claim against it.
+- **Media:** the share card and replay frames are SVG rendered with resvg; frames are joined into MP4 with ffmpeg in a child process, so the bot never blocks. The replay goes to the chat as a video or a GIF.
 
 ## Run it locally
 
@@ -80,3 +94,7 @@ miniapp/        Mini App (Vite + chessground)
 ```
 
 Move classification and the opening book started from an earlier personal project of mine (a local chess trainer).
+
+## Contact
+
+Telegram [@kalilaisatay](https://t.me/kalilaisatay), email isatay97.k@gmail.com. Write if you want to test the bot or talk about the project.

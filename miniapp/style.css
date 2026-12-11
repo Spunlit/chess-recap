@@ -228,7 +228,10 @@ button { cursor: pointer; }
 .counts td { font: 800 17px/1 var(--display); font-stretch: 108%; }
 .counts thead th { font-size: 13px; color: var(--hint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; width: 28%; }
 .counts thead th:first-child { width: auto; }
-.counts tbody th { text-align: left; display: flex; align-items: center; gap: 10px; font-weight: 550; }
+/* Cells stay table cells (flex on a cell gave it its own height and broke the row lines) */
+.counts tbody th { text-align: left; font-weight: 550; white-space: nowrap; }
+.counts tbody th .cls-icon { vertical-align: middle; margin-right: 10px; }
+.counts th, .counts td { vertical-align: middle; }
 .counts tr.zero { color: var(--hint); }
 .counts tr.zero .cls-icon { opacity: .35; }
 
