@@ -37,8 +37,8 @@ const NAME = { w: 'White', b: 'Black' };
 // "Nc3 was better" unless the cause already names the best move ("misses Nxf5, which wins ...")
 const better = (head, best) => (head.startsWith(`misses ${best},`) ? '' : ` ${best} was better.`);
 const LONG = 12; // plies looked at when material only changes hands later in the line
-// Net material in pawns: "+1 pawn", "+3 pawns"
-const net = (n) => `+${n} pawn${n === 1 ? '' : 's'}`;
+// Net material in pawns: "worth a pawn", "worth 3 pawns"
+const net = (n) => (Math.abs(n) === 1 ? 'worth a pawn' : `worth ${Math.abs(n)} pawns`);
 const and = (list) => (list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list.at(-1) : list[0]);
 const thePiece = (t) => (t.type === 'k' ? 'the king' : `the ${PIECE[t.type]} on ${t.square}`);
 
@@ -50,8 +50,8 @@ function outcome(fen, pv, mover, score) {
   const plies = Math.max(SHOW, sw.plies);
   if (score && 'mate' in score && score.mate > 0) return { text: `forces mate in ${score.mate}`, plies };
   const w = winPct(score);
-  if (sw.swing >= 1) return { text: sw.lost.length ? `wins material (${net(sw.swing)})` : `wins ${describePieces(sw.won)}`, plies };
-  if (sw.swing <= -1) return { text: `${sw.won.length ? `gives back material (${sw.swing})` : `gives up ${describePieces(sw.lost)}`}, but ${standing(w, NAME[mover])}`, plies };
+  if (sw.swing >= 1) return { text: sw.lost.length ? `wins material ${net(sw.swing)}` : `wins ${describePieces(sw.won)}`, plies };
+  if (sw.swing <= -1) return { text: `${sw.won.length ? `gives back material ${net(sw.swing)}` : `gives up ${describePieces(sw.lost)}`}, but ${standing(w, NAME[mover])}`, plies };
   return { text: standing(w, NAME[mover]), plies };
 }
 
@@ -83,7 +83,7 @@ function damage(fen, uci, pre, post, mover, { afterScore, after, before }) {
   const replyTargets = pos2 && line[1] ? targetsOf(pos2, line[1].slice(2, 4)) : [];
 
   if (sw.swing <= -1 && sw.lost.length) {
-    const gain = sw.won.length ? `material (${net(-sw.swing)})` : describePieces(sw.lost);
+    const gain = sw.won.length ? `material ${net(sw.swing)}` : describePieces(sw.lost);
     const forked = replyTargets.filter((t) => t.type !== 'p');
     if (forked.length >= 2) {
       return { head: `walks into a fork (${san[1]})`, text: `${who} answers ${san[1]}, attacking ${and(forked.slice(0, 2).map(thePiece))} at once, and wins ${gain}.`, line: san };
