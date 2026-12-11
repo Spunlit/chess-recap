@@ -45,6 +45,6 @@ export function createJobs({ store, workerUrl = process.env.WORKER_URL || 'http:
 function pgnOf(r) {
   const c = new Chess(r.startFen);
   for (const m of r.moves) c.move(m.san);
-  for (const [k, v] of [['White', r.white], ['Black', r.black], ['WhiteElo', r.whiteElo], ['BlackElo', r.blackElo], ['Result', r.result], ['Date', r.date], ['TimeControl', r.timeControl], ['Termination', r.termination], ['Opening', r.opening]]) if (v) c.setHeader(k, String(v));
+  for (const [k, v] of [['White', r.white], ['Black', r.black], ['WhiteElo', r.whiteElo], ['BlackElo', r.blackElo], ['Result', r.result], ['Date', r.date], ['TimeControl', r.timeControl], ['Termination', r.termination]]) if (v) c.setHeader(k, String(v));
   return c.pgn();
 }
