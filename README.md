@@ -3,11 +3,12 @@
 A Telegram bot and Mini App that reviews chess games. Send it a Chess.com or Lichess link, a PGN or just the moves: a few seconds later you get every move graded (brilliant, great, best… mistake, miss, blunder), a report you can scrub through, a share card and a replay video.
 
 <p>
-  <img src="docs/report.jpg" width="300" alt="Report screen: accuracy, eval graph, move fingerprint, board with a Brilliant badge on 16.Qb8+">
-  <img src="docs/replay.gif" width="300" alt="Replay video: the game plays move by move with a class badge on every move">
+  <img src="docs/report.jpg" width="260" alt="Report screen: board with a Mistake badge on 9...b5, the best move as an arrow, eval graph over the move strip">
+  <img src="docs/coach.jpg" width="260" alt="Coach card for 9...b5: the problem (White answers Nxb5 and wins material), the best move Na6 with its line, other good moves">
+  <img src="docs/replay.gif" width="260" alt="Replay video: the game plays move by move with a class badge on every move and the eval graph drawn as it goes">
 </p>
 
-<img src="docs/card.png" width="612" alt="Share card: players, accuracy, the move fingerprint and class counts">
+<img src="docs/card.png" width="612" alt="Share card: who won, accuracy, who was better move by move with the key moves named, class counts">
 
 *Screens show Morphy's Opera Game (Paris, 1858).*
 
