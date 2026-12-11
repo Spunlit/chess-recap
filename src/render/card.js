@@ -44,7 +44,7 @@ export function cardSvg(r) {
     <line x1="${x0}" x2="${x1}" y1="400.5" y2="400.5" stroke="#2c3037"/>
     ${ticks}
     ${counts}
-    <text x="${x0}" y="590" font-size="20" fill="#6d737c">white / black · ${n} moves</text>
+    <text x="${x0}" y="590" font-size="20" fill="#6d737c">white / black · ${Math.ceil(n / 2)} moves</text>
     <text x="${x1}" y="590" text-anchor="end" font-size="22" font-weight="700" fill="#8d939c">ChessRecap</text>
   </svg>`;
 }

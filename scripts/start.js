@@ -17,8 +17,13 @@ let stopping = false;
 function stopAll() {
   if (stopping) return;
   stopping = true;
-  for (const k of kids) if (k.exitCode === null) k.kill();
-  setTimeout(() => process.exit(0), 1500);
+  // Kill whole process trees: the worker owns Stockfish engines, the app owns cloudflared
+  for (const k of kids) {
+    if (k.exitCode !== null) continue;
+    if (process.platform === 'win32') spawn('taskkill', ['/T', '/F', '/PID', String(k.pid)], { stdio: 'ignore' });
+    else k.kill();
+  }
+  setTimeout(() => process.exit(0), 2000);
 }
 process.on('SIGINT', stopAll);
 process.on('SIGTERM', stopAll);

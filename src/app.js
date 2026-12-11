@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 // Entry point: `npm run app`. Starts the Mini App server, the cloudflared tunnel and the bot.
 // The analysis worker is a separate process (`npm run worker`), reached at WORKER_URL.
 import fs from 'node:fs';
@@ -19,8 +20,10 @@ const jobs = createJobs({ store });
 const allowed = new Set((process.env.ALLOWED_USERS || '').split(',').map((s) => Number(s.trim())).filter(Boolean));
 const owner = () => Number(store.getSetting('owner')) || null;
 const isAllowed = (id) => allowed.has(id) || owner() === id;
-const claimOwner = (id) => {
-  if (allowed.size || owner()) return false;
+// The first owner proves they run this app: the claim link with a secret code is printed only in this console.
+const claimCode = store.getSetting('claim_code') || (() => { const c = randomBytes(9).toString('hex'); store.setSetting('claim_code', c); return c; })();
+const claimOwner = (id, code) => {
+  if (allowed.size || owner() || code !== claimCode) return false;
   store.setSetting('owner', id);
   console.log(`[app] owner set to Telegram id ${id}. Add friends with ALLOWED_USERS in .env`);
   return true;
@@ -71,7 +74,10 @@ else if (process.env.TUNNEL !== 'off') {
 let stopping = false;
 async function startBot() {
   try {
-    await bot.start({ drop_pending_updates: true, onStart: (me) => console.log(`[bot] @${me.username} is running`) });
+    await bot.start({ drop_pending_updates: true, onStart: (me) => {
+      console.log(`[bot] @${me.username} is running`);
+      if (!allowed.size && !owner()) console.log(`[app] No owner yet. Open this link on your phone to become the owner: https://t.me/${me.username}?start=${claimCode}`);
+    } });
   } catch (e) {
     if (stopping) return;
     console.error(`[bot] could not reach Telegram (${hide(e.message)}), retrying in 5 s`);
@@ -83,3 +89,4 @@ startBot();
 const stop = async () => { stopping = true; try { await bot.stop(); } catch {} tunnel?.stop(); web.close(); store.close(); process.exit(0); };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
+process.on('SIGHUP', stop);

@@ -23,7 +23,8 @@ export function createBot({ token, store, jobs, isAllowed, claimOwner, publicUrl
   bot.use(async (ctx, next) => {
     const id = ctx.from?.id;
     if (!id) return;
-    if (!isAllowed(id) && !(ctx.message?.text === '/start' && claimOwner(id))) {
+    const claim = ctx.message?.text?.match(/^\/start (\w+)$/);
+    if (!isAllowed(id) && !(claim && claimOwner(id, claim[1]))) {
       if (ctx.message) await ctx.reply('ChessRecap is in private testing. Coming soon!');
       return;
     }

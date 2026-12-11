@@ -16,6 +16,8 @@ const MAX_MONTHS_SEARCHED = 12;
 
 const RE_CHESSCOM = /chess\.com\/(?:analysis\/)?(?:game\/(live|daily)|(live|daily)\/game)\/(\d+)/i;
 const RE_LICHESS = /lichess\.org\/([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?(?=$|[/?#\s])/i;
+// Lichess site pages whose path looks like an 8-letter game id
+const LICHESS_PAGES = new Set(['analysis', 'training', 'tutorial', 'practice', 'learning', 'insights', 'streamer', 'features', 'variants', 'blog-new', 'coordinate', 'feedback', 'download', 'patreon', 'calendar', 'tutorials']);
 const SAN_TOKEN = /^(?:\d+\.(?:\.\.)?|O-O(?:-O)?[+#]?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?|1-0|0-1|1\/2-1\/2|\*)$/;
 
 export function parseInput(text) {
@@ -25,7 +27,7 @@ export function parseInput(text) {
   let m = t.match(RE_CHESSCOM);
   if (m) return { kind: 'chesscom-game', type: (m[1] || m[2]).toLowerCase(), id: m[3] };
   m = t.match(RE_LICHESS);
-  if (m) return { kind: 'lichess-game', id: m[1] };
+  if (m && !LICHESS_PAGES.has(m[1].toLowerCase())) return { kind: 'lichess-game', id: m[1] };
   if (!looksLikePgn(t)) return { kind: 'unknown' };
   return parsePgn(t);
 }

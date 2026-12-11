@@ -27,7 +27,7 @@ Telegram Mini App ── cloudflared tunnel ─┘        │
 ```
 
 - **Games** come only from official APIs: the Chess.com Published-Data API (player archives) and the Lichess export API. A Chess.com link carries no username, so the bot asks once for yours and finds the game in your archive.
-- **Analysis** runs in a separate worker process on `127.0.0.1`. Every position is searched at depth 18 with MultiPV 2 by a pool of Stockfish engines (an 80-ply game takes about 11 s on a laptop). Classes use the loss of winning chances (Lichess win-% model), plus rules for misses, only-moves and sacrifices. Every line shown is engine output.
+- **Analysis** runs in a separate worker process on `127.0.0.1`. Every position is searched at depth 18 with MultiPV 2 by a pool of Stockfish engines (an 80-ply game takes 11–40 s on a laptop, depending on load). Classes use the loss of winning chances (Lichess win-% model), plus rules for misses, only-moves and sacrifices. Every line shown is engine output.
 - **Security:** every Mini App API call carries Telegram `initData`, checked with HMAC; only allowed Telegram users get answers; the worker never listens outside localhost; the bot token lives in `.env` only and is redacted from logs; strict CSP on the Mini App.
 - **Media:** the share card and replay frames are SVG rendered with resvg; frames are joined into MP4 with ffmpeg in a child process, so the bot never blocks.
 
@@ -38,7 +38,7 @@ Needs Node.js 22.5+, [cloudflared](https://developers.cloudflare.com/cloudflare-
 1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
 2. `cp .env.example .env` and put the token in `BOT_TOKEN`.
 3. Windows: double-click `start.bat`. Anywhere: `npm install && npm start`.
-4. Open your bot in Telegram and send `/start`. The first person to do so becomes the owner; add friends with `ALLOWED_USERS=123,456` in `.env`.
+4. The console prints a one-time link `https://t.me/<bot>?start=<code>`. Open it on your phone to become the owner. Add friends with `ALLOWED_USERS=123,456` in `.env`.
 
 | Variable | Default | What it does |
 | --- | --- | --- |

@@ -150,3 +150,7 @@ test('lichess list reads ndjson with pgnInJson', async () => {
   assert.equal(p.games[0].result, '1-0');
   assert.equal(p.next, 999);
 });
+
+test('lichess site pages are not games', () => {
+  for (const p of ['analysis', 'training', 'tutorial']) assert.equal(parseInput(`https://lichess.org/${p}`).kind, 'unknown');
+});

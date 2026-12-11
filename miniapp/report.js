@@ -105,7 +105,7 @@ export async function renderReport(root, r) {
   function drawPanel(m) {
     clear(panel);
     if (!m) {
-      panel.append(h('p', { class: 'move-text' }, `${n} moves. Tap the strip above or use the arrows to walk through the game.`));
+      panel.append(h('p', { class: 'move-text' }, `${Math.ceil(n / 2)} moves. Tap the strip above or use the arrows to walk through the game.`));
       return;
     }
     panel.append(
