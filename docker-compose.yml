@@ -1,0 +1,12 @@
+# docker compose up -d --build
+# Settings come from .env (BOT_TOKEN, and for a fixed address PUBLIC_URL + TUNNEL_TOKEN).
+# Without TUNNEL_TOKEN the app opens a quick tunnel, whose address changes on every start.
+services:
+  chessrecap:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - chessrecap-data:/app/data
+volumes:
+  chessrecap-data:

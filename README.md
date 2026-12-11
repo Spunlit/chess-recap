@@ -54,6 +54,18 @@ Needs Node.js 22.5+, [cloudflared](https://developers.cloudflare.com/cloudflare-
 
 Tests: `npm test` (sources, analysis with a real engine, worker API, initData checks).
 
+## Run it on a server
+
+Locally the bot lives only while your computer is on, and the quick tunnel gives a new address on every start. On a server it runs all the time:
+
+1. A Linux server with Docker (4+ cores; analysis time grows as cores shrink: about 9 s on 12 engines, so expect 20–40 s on 4).
+2. Copy `.env.example` to `.env` and set `BOT_TOKEN`.
+3. `docker compose up -d --build`. The image has native Stockfish, ffmpeg, the Inter font and cloudflared; the database lives in the `chessrecap-data` volume.
+
+For an address that never changes, create a Cloudflare tunnel (free account, your domain on Cloudflare) pointing to `http://localhost:8787`, then add `TUNNEL_TOKEN` and `PUBLIC_URL=https://your.domain` to `.env`. Without them the app falls back to the quick tunnel.
+
+The Dockerfile has not been built and tested yet.
+
 ## Layout
 
 ```

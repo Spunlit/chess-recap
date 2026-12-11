@@ -1,6 +1,7 @@
 // Share card (PNG, 1200x630): who won, accuracy, "who was better, move by move" with the key
 // moves marked and named, and the class counts.
 import { Resvg } from '@resvg/resvg-js';
+import { DEFAULT_FONT } from './fonts.js';
 import { CLASSES, classIcon } from '../shared/classes.js';
 import { evalGraph } from './graph.js';
 
@@ -57,6 +58,6 @@ export function cardSvg(r) {
 }
 
 export async function renderCard(report) {
-  const png = new Resvg(cardSvg(report), { font: { loadSystemFonts: true, defaultFontFamily: 'Segoe UI' }, fitTo: { mode: 'width', value: W } }).render().asPng();
+  const png = new Resvg(cardSvg(report), { font: { loadSystemFonts: true, defaultFontFamily: DEFAULT_FONT }, fitTo: { mode: 'width', value: W } }).render().asPng();
   return Buffer.from(png);
 }

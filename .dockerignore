@@ -1,0 +1,14 @@
+.git
+node_modules
+miniapp/dist
+data
+docs
+.env
+.env.*
+!.env.example
+CLAUDE.md
+progress.md
+features.json
+.claude
+*.log
+*.mp4

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { openStore } from './server/store.js';
 import { createJobs } from './server/jobs.js';
 import { createWeb } from './server/web.js';
-import { startTunnel } from './server/tunnel.js';
+import { startTunnel, startNamedTunnel } from './server/tunnel.js';
 import { createBot } from './bot/bot.js';
 
 if (fs.existsSync('.env')) process.loadEnvFile('.env');
@@ -62,6 +62,10 @@ retry('setMyCommands', () => bot.api.setMyCommands([
 
 let tunnel = null;
 const setMenu = (url) => retry('setChatMenuButton', () => bot.api.setChatMenuButton({ menu_button: { type: 'web_app', text: 'Open', web_app: { url } } }));
+if (process.env.TUNNEL_TOKEN && process.env.TUNNEL !== 'off') {
+  if (!publicUrl) { console.error('TUNNEL_TOKEN needs PUBLIC_URL: the https address the tunnel serves'); process.exit(1); }
+  tunnel = startNamedTunnel(process.env.TUNNEL_TOKEN);
+}
 if (publicUrl) await setMenu(publicUrl);
 else if (process.env.TUNNEL !== 'off') {
   tunnel = startTunnel(`http://127.0.0.1:${port}`);

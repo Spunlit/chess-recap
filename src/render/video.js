@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { Resvg } from '@resvg/resvg-js';
+import { DEFAULT_FONT } from './fonts.js';
 import { CLASSES, classIcon } from '../shared/classes.js';
 import { boardSvg } from './board-svg.js';
 import { evalGraph } from './graph.js';
@@ -70,7 +71,7 @@ function summarySvg(r) {
   </svg>`;
 }
 
-const toPng = (svgText) => new Resvg(svgText, { font: { loadSystemFonts: true, defaultFontFamily: 'Segoe UI' } }).render().asPng();
+const toPng = (svgText) => new Resvg(svgText, { font: { loadSystemFonts: true, defaultFontFamily: DEFAULT_FONT } }).render().asPng();
 
 /** Renders the MP4 and returns its path (in a temp folder the caller may delete). */
 export async function renderVideo(r, { orientation = 'white', ffmpeg = process.env.FFMPEG || 'ffmpeg' } = {}) {

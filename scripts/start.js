@@ -3,7 +3,8 @@
 import { spawn, execSync } from 'node:child_process';
 import fs from 'node:fs';
 
-if (!fs.existsSync('.env')) { console.error('No .env file. Copy .env.example to .env and put the bot token in it.'); process.exit(1); }
+// In Docker the settings come from the environment, not from a .env file
+if (!fs.existsSync('.env') && !process.env.BOT_TOKEN) { console.error('No .env file. Copy .env.example to .env and put the bot token in it.'); process.exit(1); }
 if (!fs.existsSync('node_modules')) { console.log('Installing packages…'); execSync('npm ci', { stdio: 'inherit' }); }
 if (!fs.existsSync('miniapp/dist/index.html')) { console.log('Building the Mini App…'); execSync('npx vite build', { stdio: 'inherit' }); }
 
