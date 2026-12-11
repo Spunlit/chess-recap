@@ -91,7 +91,7 @@ export function openingName(headers, fens) {
     const slug = headers.ECOUrl.split('/').pop();
     // "Scotch-Game-3...d6" -> "Scotch Game": keep the words before the first move
     const words = decodeURIComponent(slug || '').split('...')[0].split('-');
-    const name = words.slice(0, words.findIndex((w) => /^\d/.test(w)) >>> 0).join(' ').trim();
+    const name = words.slice(0, words.findIndex((w) => /^\d/.test(w)) >>> 0).join(' ').trim().replace(/\s+(with|and|in|of)$/, '');
     if (name) return name;
   }
   let name = null;
