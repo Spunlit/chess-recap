@@ -9,7 +9,8 @@
     "worker": "node src/worker/server.js",
     "app": "node src/app.js",
     "build": "vite build",
-    "dev:web": "vite"
+    "dev:web": "vite",
+    "start": "node scripts/start.js"
   },
   "engines": {
     "node": ">=22.5"

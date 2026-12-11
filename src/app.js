@@ -34,17 +34,30 @@ const web = createWeb({ store, jobs, botToken: token, isAllowed, staticDir: 'min
 await new Promise((r) => web.listen(port, '127.0.0.1', r));
 console.log(`[app] Mini App server on http://127.0.0.1:${port}`);
 
+// Never print the bot token: grammY puts the API URL (with the token) into network errors.
+const hide = (x) => String(x?.stack || x?.message || x).split(token).join('<token>');
+for (const m of ['log', 'error', 'warn']) { const orig = console[m].bind(console); console[m] = (...a) => orig(...a.map((v) => (typeof v === 'string' ? v.split(token).join('<token>') : v instanceof Error || v?.error ? hide(v) : v))); }
+process.on('unhandledRejection', (e) => console.error('[app] unhandled', hide(e)));
+
+// Telegram calls at startup are retried: a flaky network must not stop the app.
+async function retry(what, fn, tries = 6) {
+  for (let i = 1; ; i++) {
+    try { return await fn(); } catch (e) {
+      if (i >= tries) { console.error(`[app] ${what} failed: ${hide(e.message)}`); return null; }
+      await new Promise((r) => setTimeout(r, 1000 * i));
+    }
+  }
+}
+
 const bot = createBot({ token, store, jobs, isAllowed, claimOwner, publicUrl: () => publicUrl, makeCard: cardMaker, makeVideo: videoMaker });
-await bot.api.setMyCommands([
+retry('setMyCommands', () => bot.api.setMyCommands([
   { command: 'start', description: 'How to use' },
   { command: 'nick', description: 'Your saved nicknames' },
   { command: 'forget', description: 'Forget my nicknames' },
-]);
+]));
 
 let tunnel = null;
-async function setMenu(url) {
-  await bot.api.setChatMenuButton({ menu_button: { type: 'web_app', text: 'Open', web_app: { url } } });
-}
+const setMenu = (url) => retry('setChatMenuButton', () => bot.api.setChatMenuButton({ menu_button: { type: 'web_app', text: 'Open', web_app: { url } } }));
 if (publicUrl) await setMenu(publicUrl);
 else if (process.env.TUNNEL !== 'off') {
   tunnel = startTunnel(`http://127.0.0.1:${port}`);
@@ -55,8 +68,18 @@ else if (process.env.TUNNEL !== 'off') {
   }).catch((e) => console.error('[tunnel]', e.message));
 }
 
-bot.start({ drop_pending_updates: true, onStart: (me) => console.log(`[bot] @${me.username} is running`) });
+let stopping = false;
+async function startBot() {
+  try {
+    await bot.start({ drop_pending_updates: true, onStart: (me) => console.log(`[bot] @${me.username} is running`) });
+  } catch (e) {
+    if (stopping) return;
+    console.error(`[bot] could not reach Telegram (${hide(e.message)}), retrying in 5 s`);
+    setTimeout(startBot, 5000);
+  }
+}
+startBot();
 
-const stop = async () => { try { await bot.stop(); } catch {} tunnel?.stop(); web.close(); store.close(); process.exit(0); };
+const stop = async () => { stopping = true; try { await bot.stop(); } catch {} tunnel?.stop(); web.close(); store.close(); process.exit(0); };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
