@@ -14,14 +14,36 @@
 
 ## A game, start to finish
 
-| | |
-| --- | --- |
-| <img src="docs/home.jpg" width="260" alt="Home: Chess.com, Lichess and PGN tabs, a username and the player's recent games"> | **1. Pick a game.** Enter your Chess.com or Lichess username and your recent games appear; *Sync* pulls the new ones. Or paste a PGN, a move list or a game link. In the chat you can just send the link to the bot. |
-| <img src="docs/analyzing.jpg" width="260" alt="Analyzing screen: the board replays the game as positions are checked, 50%, 23 of 46 positions, about 5 s left"> | **2. Watch it think.** The progress is real: the board replays the game as Stockfish works through it, with an honest count of positions and the time left. A 40-move game takes about 9 seconds. |
-| <img src="docs/report.jpg" width="260" alt="Review tab: players with accuracy, the board with the move's grade and the best move as an arrow, the eval graph over the move strip"> | **3. Scrub through the review.** Every move gets one of ten grades, from *Brilliant* to *Blunder*, shown on the board. The eval graph shows who was better; under it, one colored tick per move. Drag along it, swipe the board or use the arrows. |
-| <img src="docs/coach.jpg" width="260" alt="Coach card: the problem with the engine line, the best move with its line, other good moves"> | **4. Read why.** Each move says what went wrong in plain words: a piece left unprotected, a fork, material lost a few moves later, a missed win, a mate. Then the best move and other good ones, each with its line; tap any move in a line to see it on the board. Every claim is checked against the line it is shown with. |
-| <img src="docs/summary.jpg" width="260" alt="Summary tab: accuracy for both players, Replay with a Video (MP4) or GIF choice, key moments"> | **5. See the big picture.** Accuracy for both players and the key moments (brilliant moves, mistakes, blunders), each one tap away from the board. Send the replay to your chat as an MP4 video or a GIF. |
-| <img src="docs/counts.jpg" width="260" alt="Every move: a table of grades per player, from Brilliant to Blunder"> | **6. Count it up.** How many moves of each grade each player made. |
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/home.jpg" width="100%" alt="Home: Chess.com, Lichess and PGN tabs, a username and the player's recent games"><br>
+      <b>1. Pick a game.</b> Enter your Chess.com or Lichess username and pick from your recent games; <i>Sync</i> pulls new ones. Or paste a PGN, the moves or a link. In the chat, just send the link to the bot.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/analyzing.jpg" width="100%" alt="Analyzing: the board replays the game as positions are checked, 50%, 23 of 46 positions, about 5 s left"><br>
+      <b>2. Watch it think.</b> Real progress: the board replays the game as Stockfish works through it, with the count of positions and the time left. A 40-move game takes about 9 seconds.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/report.jpg" width="100%" alt="Review: players with accuracy, the board with the grade badge, the eval graph over the move strip"><br>
+      <b>3. Scrub through it.</b> Every move gets one of ten grades, from <i>Brilliant</i> to <i>Blunder</i>, shown on the board with the best move as an arrow. The graph shows who was better; drag along it, swipe the board or use the arrows.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/coach.jpg" width="100%" alt="Coach card: the problem with the engine line, the best move with its line"><br>
+      <b>4. Read why.</b> What went wrong, in plain words: a piece left unprotected, a fork, material lost later, a missed win, a mate. Then the best move and other good ones, each with its line; tap a move to see it on the board.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/summary.jpg" width="100%" alt="Summary: accuracy for both players, Replay with a Video (MP4) or GIF choice, key moments"><br>
+      <b>5. See the big picture.</b> Accuracy for both players and the key moments, each one tap away from the board. Send the replay to your chat as an MP4 video or a GIF.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/counts.jpg" width="100%" alt="Every move: grades per player, from Brilliant to Blunder"><br>
+      <b>6. Count it up.</b> How many moves of each grade each player made.
+    </td>
+  </tr>
+</table>
 
 ### Share card and replay
 
