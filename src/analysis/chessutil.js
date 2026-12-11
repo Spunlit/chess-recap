@@ -1,0 +1,64 @@
+// Board helpers used by classification and explanations (ported from chess_trainer, English only).
+import { Chess } from 'chess.js';
+
+export const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+export const PIECE = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+export const opp = (c) => (c === 'w' ? 'b' : 'w');
+
+export function uciMove(chess, uci) {
+  return chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
+}
+
+/** PV (uci list) -> SAN list, stops at the first illegal move. */
+export function pvToSan(fen, pv, max = 99) {
+  const c = new Chess(fen);
+  const out = [];
+  for (const u of pv.slice(0, max)) {
+    try { out.push(uciMove(c, u).san); } catch { break; }
+  }
+  return out;
+}
+
+export function material(chess) {
+  const m = { w: 0, b: 0, pieces: { w: {}, b: {} } };
+  for (const row of chess.board()) for (const sq of row) {
+    if (!sq || sq.type === 'k') continue;
+    m[sq.color] += VALUE[sq.type];
+    m.pieces[sq.color][sq.type] = (m.pieces[sq.color][sq.type] || 0) + 1;
+  }
+  return m;
+}
+
+/** Plays a PV and returns the material change for `color` once the captures settle. */
+export function pvMaterialSwing(fen, pv, color, maxPlies = 10, minPlies = 3) {
+  const c = new Chess(fen);
+  const start = material(c);
+  const startDiff = start[color] - start[opp(color)];
+  let diff = startDiff;
+  for (let i = 0; i < Math.min(pv.length, maxPlies); i++) {
+    let m;
+    try { m = uciMove(c, pv[i]); } catch { break; }
+    const mat = material(c);
+    diff = mat[color] - mat[opp(color)];
+    if (!m.captured && !m.promotion && !c.inCheck() && i >= minPlies - 1) break;
+  }
+  const end = material(c);
+  return { swing: diff - startDiff, lost: lostPieces(start, end, color), won: lostPieces(start, end, opp(color)) };
+}
+
+function lostPieces(a, b, color) {
+  const lost = [];
+  for (const t of ['q', 'r', 'b', 'n', 'p']) {
+    const d = (a.pieces[color][t] || 0) - (b.pieces[color][t] || 0);
+    for (let i = 0; i < d; i++) lost.push(t);
+  }
+  return lost;
+}
+
+export function describePieces(list) {
+  if (!list.length) return '';
+  const counts = {};
+  for (const t of list) counts[t] = (counts[t] || 0) + 1;
+  const parts = Object.entries(counts).map(([t, n]) => (n === 1 ? `a ${PIECE[t]}` : `${n} ${PIECE[t]}s`));
+  return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0];
+}
