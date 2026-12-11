@@ -51,7 +51,7 @@ export async function renderReport(root, r) {
   const badge = h('div', { class: 'badge', 'aria-hidden': 'true' });
   const boardBox = h('div', { class: 'board' }, boardEl, badge);
   root.append(boardBox);
-  const cg = Chessground(boardEl, { fen: r.startFen, orientation, viewOnly: true, coordinates: true, animation: { enabled: true, duration: 160 }, drawable: { enabled: false, visible: true } });
+  const cg = Chessground(boardEl, { fen: r.startFen, orientation, viewOnly: true, coordinates: false, animation: { enabled: true, duration: 160 }, drawable: { enabled: false, visible: true } });
 
   // ---------- controls + move panel ----------
   const btn = (label, aria, fn) => h('button', { class: 'nav-btn', 'aria-label': aria, onclick: fn }, label);
@@ -63,6 +63,7 @@ export async function renderReport(root, r) {
 
   // ---------- class table ----------
   root.append(h('table', { class: 'counts' },
+    h('colgroup', {}, h('col', {}), h('col', { class: 'side' }), h('col', { class: 'side' })),
     h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', { scope: 'col' }, r.white), h('th', { scope: 'col' }, r.black))),
     h('tbody', {}, CLASS_ORDER.map((k) => h('tr', { class: r.summary.w.counts[k] + r.summary.b.counts[k] ? '' : 'zero' },
       h('th', { scope: 'row' }, icon(k), CLASSES[k].label),

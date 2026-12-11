@@ -19,6 +19,7 @@ export function explainMove({ fenBefore, fenAfter, color, res, pre, post, openin
     case 'book':
       return { text: opening ? `Opening theory (${opening}).` : 'Opening theory.', line: [], lineFrom: 'after' };
     case 'brilliant':
+      if (afterScore && 'mate' in afterScore && afterScore.mate > 0) return { text: `A brilliant sacrifice that forces mate in ${afterScore.mate + 1}.`, line: reply, lineFrom: 'after' };
       return { text: 'A brilliant sacrifice: the piece can be taken, but the position holds up.', line: reply, lineFrom: 'after' };
     case 'great':
       return { text: 'The only good move here: every other move lets the advantage slip.', line: reply, lineFrom: 'after' };

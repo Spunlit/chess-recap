@@ -121,11 +121,12 @@ button, input, textarea { font: inherit; color: inherit; }
 .line-label { color: var(--text); font-weight: 600; }
 
 .cls-icon { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--c); color: #fff; font: 750 10px/1 system-ui, sans-serif; flex: none; }
-.counts { width: 100%; border-collapse: collapse; margin-top: 20px; }
+.counts { width: 100%; border-collapse: collapse; margin-top: 20px; table-layout: fixed; }
+.counts col.side { width: 30%; }
 .counts th, .counts td { padding: 7px 0; border-bottom: 1px solid var(--line); text-align: right; font-weight: 600; }
-.counts thead th { font-size: 13px; color: var(--hint); max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.counts thead th { font-size: 13px; color: var(--hint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8px; }
 .counts tbody th { text-align: left; display: flex; align-items: center; gap: 10px; font-weight: 500; }
-.counts td { width: 72px; }
+
 .counts tr.zero { color: var(--hint); }
 .counts tr.zero .cls-icon { opacity: .4; }
 

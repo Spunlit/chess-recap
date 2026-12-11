@@ -51,7 +51,9 @@ export function classifyMove({ fenBefore, uci, pre, post, prevCls, isBook }) {
   if (cls === 'best' && !isBook) {
     const second = pre.lines[1];
     if (second && before - winPct(second.score) >= 15 && before < 97 && after > 30) cls = 'great';
-    if (isSacrifice(fenBefore, uci) && after >= 45 && before < 97) cls = 'brilliant';
+    // A sacrifice is brilliant if the position holds; in a won position only when it keeps a forced mate
+    const keepsMate = am != null && am > 0;
+    if (isSacrifice(fenBefore, uci) && after >= 45 && (before < 97 || keepsMate)) cls = 'brilliant';
   }
   return { cls, loss, before, after, afterScore, bestUci, chance };
 }

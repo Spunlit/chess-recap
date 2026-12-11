@@ -65,3 +65,12 @@ test('missed mate that also ruins the position stays a blunder', async () => {
   assert.equal(r.moves[6].cls, 'blunder');
   assert.match(r.moves[6].text, /mate in 1 with Qxf7#/);
 });
+
+test('Opera game: the mating queen sacrifice 16.Qb8+ is brilliant', async () => {
+  const pgn = '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0';
+  const r = await analyzeGame({ id: 'pgn-opera', pgn }, { pool, depth: 14 });
+  const qb8 = r.moves.find((m) => m.san === 'Qb8+');
+  assert.equal(qb8.cls, 'brilliant');
+  assert.match(qb8.text, /forces mate in 2/);
+  assert.equal(r.moves.at(-1).cls, 'best');
+});
