@@ -64,3 +64,28 @@ export function describePieces(list) {
   const parts = Object.entries(counts).map(([t, n]) => (n === 1 ? `a ${PIECE[t]}` : `${n} ${PIECE[t]}s`));
   return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts.at(-1) : parts[0];
 }
+
+/**
+ * Enemy pieces the piece on `square` attacks that are worth attacking: the king (check), a more valuable
+ * piece, or an undefended one. Sorted by value, most valuable first.
+ */
+export function targetsOf(chess, square) {
+  const me = chess.get(square);
+  if (!me) return [];
+  const them = opp(me.color);
+  const out = [];
+  for (const row of chess.board()) for (const sq of row) {
+    if (!sq || sq.color !== them) continue;
+    if (!chess.attackers(sq.square, me.color).includes(square)) continue;
+    const defended = sq.type !== 'k' && chess.attackers(sq.square, them).length > 0;
+    if (sq.type === 'k' || VALUE[sq.type] > VALUE[me.type] || !defended) out.push({ type: sq.type, square: sq.square, defended });
+  }
+  return out.sort((a, b) => VALUE[b.type] - VALUE[a.type]);
+}
+
+/** Plays `n` plies of a PV and returns the position (or null if a move is illegal). */
+export function playPv(fen, pv, n) {
+  const c = new Chess(fen);
+  try { for (const u of pv.slice(0, n)) uciMove(c, u); } catch { return null; }
+  return c;
+}

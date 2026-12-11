@@ -90,7 +90,7 @@ test('reasons and alternatives: lines are legal and claims match their lines', a
       const diff = mat(c, m.color) - mat(c, m.color === 'w' ? 'b' : 'w') - startDiff;
       const text = item.text || '';
       if (/(\bit|^)[Ww]ins (a|an|material) /.test(text)) assert.ok(diff >= 1, `${m.san}: "${text}" but material ${diff} on ${item.line.join(' ')}`);
-      if (/answers .* and wins /.test(text)) assert.ok(diff <= -1, `${m.san}: "${text}" but material ${diff}`);
+      if (/answers .* and wins |wins .* by force/.test(text)) assert.ok(diff <= -1, `${m.san}: "${text}" but material ${diff}`);
       if (/is checkmate/.test(text)) assert.match(item.line[0], /#$/);
       checked++;
     }

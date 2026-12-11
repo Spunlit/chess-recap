@@ -6,7 +6,7 @@ import { isBookPosition, openingName } from './book.js';
 import { pvToSan } from './chessutil.js';
 import { CLASS_ORDER } from '../shared/classes.js';
 
-export const REPORT_VERSION = 3;
+export const REPORT_VERSION = 4;
 // Depth 16 with 3 lines: alternatives need MultiPV 3, and an 80-ply game stays under ~15 s on 8 engines
 export const DEFAULT_DEPTH = Number(process.env.ANALYSIS_DEPTH) || 16;
 export const MULTIPV = 3;
@@ -51,9 +51,9 @@ export async function analyzeGame(game, { pool, depth = DEFAULT_DEPTH, onProgres
     // An obvious recapture is "best", not "great", even when it is the only move
     const prev = history[i - 1];
     if (res.cls === 'great' && prev?.captured && m.captured && m.to === prev.to) res.cls = 'best';
-    const ex = explainMove({ fenBefore: fens[i], fenAfter: fens[i + 1], color: m.color, res, pre, post, opening });
-    const bestSan = pvToSan(fens[i], [res.bestUci], 1)[0] || null;
     const rs = reasonsFor({ fenBefore: fens[i], uci, color: m.color, res, pre, post });
+    const ex = explainMove({ fenBefore: fens[i], fenAfter: fens[i + 1], color: m.color, res, pre, post, opening, head: rs.head });
+    const bestSan = pvToSan(fens[i], [res.bestUci], 1)[0] || null;
     moves.push({
       ply: i + 1, color: m.color, san: m.san, uci, from: m.from, to: m.to,
       fenBefore: fens[i], fenAfter: fens[i + 1],
