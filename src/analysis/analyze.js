@@ -10,6 +10,8 @@ export const REPORT_VERSION = 3;
 // Depth 16 with 3 lines: alternatives need MultiPV 3, and an 80-ply game stays under ~15 s on 8 engines
 export const DEFAULT_DEPTH = Number(process.env.ANALYSIS_DEPTH) || 16;
 export const MULTIPV = 3;
+// Node cap per position (~2-3 s on one engine): keeps one hard position from holding the whole report
+export const NODES = Number(process.env.ANALYSIS_NODES) || 1_500_000;
 
 const toWhiteCp = (score, fen) => {
   const sign = fen.split(' ')[1] === 'w' ? 1 : -1;
@@ -34,7 +36,7 @@ export async function analyzeGame(game, { pool, depth = DEFAULT_DEPTH, onProgres
   const fens = [startFen, ...history.map((m) => m.after)];
   const total = fens.length;
 
-  const positions = await pool.analyzeAll(fens, { depth, multipv: MULTIPV }, (done) => onProgress && onProgress(done, total));
+  const positions = await pool.analyzeAll(fens, { depth, multipv: MULTIPV, nodes: NODES }, (done) => onProgress && onProgress(done, total));
   const opening = openingName(h, fens);
 
   const moves = [];

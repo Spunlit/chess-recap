@@ -27,7 +27,7 @@ Telegram Mini App ── cloudflared tunnel ─┘        │
 ```
 
 - **Games** come only from official APIs: the Chess.com Published-Data API (player archives) and the Lichess export API. A Chess.com link carries no username, so the bot asks once for yours and finds the game in your archive.
-- **Analysis** runs in a separate worker process on `127.0.0.1`. Every position is searched at depth 16 with MultiPV 3 (the best move plus two alternatives) by a pool of Stockfish engines (an 80-ply game takes 13–30 s on a laptop, depending on load). Classes use the loss of winning chances (Lichess win-% model), plus rules for misses, only-moves and sacrifices. Every line shown is engine output.
+- **Analysis** runs in a separate worker process on `127.0.0.1`. Every position is searched at depth 16 with MultiPV 3 (the best move plus two alternatives) by a pool of Stockfish engines, capped at 1.5M nodes per position so one hard position cannot hold up the report. Each position starts with a fresh hash, so the same game always gets the same report. A 100-ply game takes about 9 s on a 16-core laptop. Classes use the loss of winning chances (Lichess win-% model), plus rules for misses, only-moves and sacrifices. Every line shown is engine output.
 - **Security:** every Mini App API call carries Telegram `initData`, checked with HMAC; only allowed Telegram users get answers; the worker never listens outside localhost; the bot token lives in `.env` only and is redacted from logs; strict CSP on the Mini App.
 - **Media:** the share card and replay frames are SVG rendered with resvg; frames are joined into MP4 with ffmpeg in a child process, so the bot never blocks.
 
@@ -44,8 +44,9 @@ Needs Node.js 22.5+, [cloudflared](https://developers.cloudflare.com/cloudflare-
 | --- | --- | --- |
 | `BOT_TOKEN` | — | Telegram bot token (required) |
 | `ALLOWED_USERS` | empty | Extra Telegram user ids allowed to use the bot |
-| `ANALYSIS_DEPTH` | `18` | Stockfish depth per position |
-| `ENGINE_POOL` | half the CPU threads, max 8 | Engines working in parallel |
+| `ANALYSIS_DEPTH` | `16` | Stockfish depth per position |
+| `ANALYSIS_NODES` | `1500000` | Node cap per position |
+| `ENGINE_POOL` | half the CPU threads, max 12 | Engines working in parallel |
 | `ENGINE_PATH` | npm Stockfish (WASM) | Path to a native Stockfish binary instead |
 | `PUBLIC_URL` | quick tunnel | Fixed HTTPS URL for the Mini App (skips the tunnel) |
 | `WORKER_URL` | `http://127.0.0.1:8788` | Where the app finds the analysis worker |

@@ -60,8 +60,14 @@ export class Engine {
   }
 
   /** Lines sorted by multipv: { score: {cp}|{mate}, pv: [uci], depth }, scores from side to move. */
-  async analyze(fen, { depth = 16, multipv = 2 } = {}) {
+  async analyze(fen, { depth = 16, multipv = 2, nodes = 0 } = {}) {
     await this.ready;
+    // Fresh hash for every position: the result no longer depends on which positions this engine saw before,
+    // so the same game always gets the same report
+    this.send('ucinewgame');
+    const ready = this.waitFor((l) => l === 'readyok');
+    this.send('isready');
+    await ready;
     this.send(`setoption name MultiPV value ${multipv}`);
     const lines = {};
     const done = this.waitFor((l) => l.startsWith('bestmove'), (l) => {
@@ -71,7 +77,9 @@ export class Engine {
       lines[m[2]] = { depth: +m[1], score: m[3] === 'cp' ? { cp: +m[4] } : { mate: +m[4] }, pv: l.split(' pv ')[1].trim().split(/\s+/) };
     });
     this.send(`position fen ${fen}`);
-    this.send(`go depth ${depth}`);
+    // A node cap (not a time cap, which would vary run to run) stops rare hard positions:
+    // one took 12 s / 7.4M nodes at depth 16 while the median is under 1 s / 0.6M nodes
+    this.send(`go depth ${depth}${nodes ? ` nodes ${nodes}` : ''}`);
     await done;
     return { lines: Object.keys(lines).sort((a, b) => a - b).map((k) => lines[k]) };
   }
@@ -107,7 +115,7 @@ export class EnginePool {
 export function defaultPoolSize() {
   const env = Number(process.env.ENGINE_POOL);
   if (env > 0) return env;
-  return Math.max(1, Math.min(8, Math.floor(os.cpus().length / 2)));
+  return Math.max(1, Math.min(12, Math.floor(os.cpus().length / 2)));
 }
 
 // ---- score helpers (shared formulas, Lichess win% model) ----
