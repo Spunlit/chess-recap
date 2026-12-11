@@ -26,15 +26,15 @@ const claimOwner = (id) => {
   return true;
 };
 
-let cardMaker = null;
-try { cardMaker = (await import('./render/card.js')).renderCard; } catch { /* card renderer not built yet */ }
+const cardMaker = (await import('./render/card.js')).renderCard;
+const videoMaker = process.env.VIDEO === 'off' ? null : (await import('./render/video-process.js')).renderVideoInProcess;
 
 let publicUrl = process.env.PUBLIC_URL || null;
 const web = createWeb({ store, jobs, botToken: token, isAllowed, staticDir: 'miniapp/dist', card: cardMaker });
 await new Promise((r) => web.listen(port, '127.0.0.1', r));
 console.log(`[app] Mini App server on http://127.0.0.1:${port}`);
 
-const bot = createBot({ token, store, jobs, isAllowed, claimOwner, publicUrl: () => publicUrl, makeCard: cardMaker });
+const bot = createBot({ token, store, jobs, isAllowed, claimOwner, publicUrl: () => publicUrl, makeCard: cardMaker, makeVideo: videoMaker });
 await bot.api.setMyCommands([
   { command: 'start', description: 'How to use' },
   { command: 'nick', description: 'Your saved nicknames' },

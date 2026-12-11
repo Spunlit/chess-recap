@@ -1,4 +1,6 @@
 // Telegram bot: takes a game link / PGN / moves, shows real progress, answers with a "View report" button.
+import fs from 'node:fs';
+import path from 'node:path';
 import { Bot, InlineKeyboard, InputFile } from 'grammy';
 import { parseInput, fetchGame, SourceError } from '../shared/sources.js';
 import { CLASSES } from '../shared/classes.js';
@@ -14,7 +16,7 @@ const HINT = [
 const NICK_RE = /^[A-Za-z0-9_-]{2,30}$/;
 const UA = { 'User-Agent': 'chess-recap (Telegram bot; personal project)' };
 
-export function createBot({ token, store, jobs, isAllowed, claimOwner, publicUrl, makeCard }) {
+export function createBot({ token, store, jobs, isAllowed, claimOwner, publicUrl, makeCard, makeVideo }) {
   const bot = new Bot(token);
   const pending = new Map(); // tg id -> parsed chess.com link waiting for a nick
 
@@ -88,6 +90,16 @@ export function createBot({ token, store, jobs, isAllowed, claimOwner, publicUrl
       if (makeCard) {
         const png = await makeCard(report).catch((e) => { console.error('[card]', e); return null; });
         if (png) await ctx.replyWithPhoto(new InputFile(png, `${report.id}.png`)).catch((e) => console.error('[card send]', e.message));
+      }
+      if (makeVideo) {
+        await ctx.replyWithChatAction('upload_video').catch(() => {});
+        const nicks = Object.values(store.getNicks(uid)).filter(Boolean).map((x) => x.toLowerCase());
+        const orientation = nicks.includes(String(report.black).toLowerCase()) && !nicks.includes(String(report.white).toLowerCase()) ? 'black' : 'white';
+        const file = await makeVideo(report, { orientation }).catch((e) => { console.error('[video]', e); return null; });
+        if (file) {
+          await ctx.replyWithAnimation(new InputFile(file), { width: 720, height: 1000 }).catch((e) => console.error('[video send]', e.message));
+          fs.rm(path.dirname(file), { recursive: true, force: true }, () => {});
+        }
       }
     } catch (e) {
       console.error('[bot] analysis failed', e);
