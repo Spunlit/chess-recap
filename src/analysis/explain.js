@@ -6,8 +6,8 @@ import { winPct } from './engine.js';
 const pct = (x) => `${Math.round(x)}%`;
 export const SHOW = 6; // plies shown in every line; every claim is checked on the same plies
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-// "Nxf3+ takes the knight and gives check, and wins a knight." / "Keeps the balance (52%)."
-const sentence = (fen, uci, result) => { const f = moveFact(fen, uci); if (f.endsWith('checkmate')) return `${f}.`; return f ? `${f}; it ${result}.` : `${cap(result)}.`; };
+// "Nxf3+ takes the knight and gives check; it wins a knight." / "Nf3 keeps the balance (52% for White)."
+const sentence = (fen, uci, result) => { const f = moveFact(fen, uci); if (f.endsWith('checkmate')) return `${f}.`; return f ? `${f}; it ${result}.` : `${pvToSan(fen, [uci], 1)[0]} ${result}.`; };
 
 /** What a move does on the board: capture, check, castling, promotion, and what it attacks. */
 export function moveFact(fen, uci) {
