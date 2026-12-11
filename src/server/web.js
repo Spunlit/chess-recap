@@ -76,9 +76,10 @@ export function createWeb({ store, jobs, botToken, isAllowed, staticDir, card, s
       if (!r) return json(res, 404, { error: 'not ready' });
       if (!share) return json(res, 501, { error: 'sharing is off' });
       if (sharing.has(user.id)) return json(res, 429, { error: 'already sending' });
+      const body = await readBody(req).catch(() => null);
+      const format = body?.format === 'gif' ? 'gif' : 'mp4';
       sharing.add(user.id);
-      const { format } = await readBody(req).catch(() => ({}));
-      try { await share(user.id, r, { format: format === 'gif' ? 'gif' : 'mp4' }); return json(res, 200, { ok: true }); }
+      try { await share(user.id, r, { format }); return json(res, 200, { ok: true }); }
       catch (e) { console.error('[share]', e.message); return json(res, 502, { error: 'could not send to the chat' }); }
       finally { sharing.delete(user.id); }
     }

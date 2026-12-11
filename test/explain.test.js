@@ -57,3 +57,42 @@ test('without material on the line, the text says what changed, from the moverâ€
   assert.match(rs.why[0].text, /White's winning chances are 35% instead of 55%/);
   assert.doesNotMatch(ex.text + rs.why.map((w) => w.text).join(' '), /\byour?\b/i, 'reports are shared, so no "your"');
 });
+
+test('no "misses" when the played move wins the same material', () => {
+  // Bxd5 takes the queen as well as the engine's Nxd5
+  const { rs } = run({
+    fen: '4k3/8/8/3q4/8/1BN5/8/4K3 w - - 0 1',
+    uci: 'b3d5', reply: pv('e8d7', 'c3e4', 'd7e7', 'e1e2', 'e7d7', 'e2e3'), best: pv('c3d5', 'e8d7'),
+    before: 99, after: 98, cls: 'excellent', afterCp: 900,
+  });
+  assert.doesNotMatch(rs.head, /misses/);
+});
+
+test('en passant: the pawn left unprotected is named on its own square', () => {
+  const { rs } = run({
+    fen: '7k/8/8/8/3p4/8/4P3/7K w - - 0 1',
+    uci: 'e2e4', reply: pv('d4e3', 'h1g1', 'e3e2', 'g1f2', 'h8g7', 'f2e2'), best: pv('h1g1', 'h8g7'),
+    before: 50, after: 30, cls: 'mistake', afterCp: -150,
+  });
+  assert.doesNotMatch(rs.head + rs.why[0].text, /on e3/);
+});
+
+test('a promotion is not counted as material won by the other side', () => {
+  // Kd2 is met by b1=Q: White wins nothing back, so nothing is "given back"
+  const { rs } = run({
+    fen: '7k/8/8/8/8/R7/1p6/4K3 w - - 0 1',
+    uci: 'a3a8', reply: pv('h8g7', 'a8b8', 'g7f6', 'b8b2'), best: pv('e1d2', 'b2b1q', 'a3a8', 'h8h7'),
+    before: 30, after: 10, cls: 'mistake', afterCp: -500,
+  });
+  assert.doesNotMatch(rs.why[1].text, /gives back material worth 8/);
+});
+
+test('a mate claim shows every ply of the mate on its line', () => {
+  // "allows mate in 5" needs the move plus 9 more plies; the engine line here is 12 plies long
+  const fen = '4k3/8/8/8/8/8/8/R3K3 b - - 0 1';
+  const reply = pv('a1a7', 'd8e8', 'e1e2', 'e8f8', 'e2e3', 'f8g8', 'e3f4', 'g8h8', 'f4g5', 'h8g8', 'g5g6');
+  const res = { cls: 'blunder', loss: 50, before: 50, after: 0, afterScore: { mate: -5 }, bestUci: 'e8f8', chance: null };
+  const rs = reasonsFor({ fenBefore: fen, uci: 'e8d8', color: 'b', res, pre: { lines: [{ score: { cp: -900 }, pv: pv('e8f8') }] }, post: { lines: [{ score: { mate: 5 }, pv: reply }] } });
+  assert.equal(rs.why[0].line.length, 10);
+  assert.match(rs.why[0].text, /mates in 5/);
+});

@@ -48,7 +48,7 @@ const standing = (w, me) => (w >= 60 ? `keeps ${me}'s advantage (winning chances
 function outcome(fen, pv, mover, score) {
   const sw = pvMaterialSwing(fen, pv, mover, 10, SHOW);
   const plies = Math.max(SHOW, sw.plies);
-  if (score && 'mate' in score && score.mate > 0) return { text: `forces mate in ${score.mate}`, plies };
+  if (score && 'mate' in score && score.mate > 0) return { text: `forces mate in ${score.mate}`, plies: Math.max(plies, 2 * score.mate - 1) };
   const w = winPct(score);
   if (sw.swing >= 1) return { text: sw.lost.length ? `wins material ${net(sw.swing)}` : `wins ${describePieces(sw.won)}`, plies };
   if (sw.swing <= -1) return { text: `${sw.won.length ? `gives back material ${net(sw.swing)}` : `gives up ${describePieces(sw.lost)}`}, but ${standing(w, NAME[mover])}`, plies };
@@ -73,7 +73,7 @@ function damage(fen, uci, pre, post, mover, { afterScore, after, before }) {
   const me = NAME[mover], who = NAME[opp(mover)];
   const line = [uci, ...(post.lines[0]?.pv || [])];
   if (afterScore && 'mate' in afterScore && afterScore.mate < 0) {
-    const san = pvToSan(fen, line, SHOW);
+    const san = pvToSan(fen, line, Math.max(SHOW, 2 * -afterScore.mate)); // the move, then the mate
     return { head: `allows mate in ${-afterScore.mate}`, text: `${who} answers ${san[1]} and mates in ${-afterScore.mate}.`, line: san };
   }
   const sw = swingOn(fen, line, mover);
@@ -90,8 +90,10 @@ function damage(fen, uci, pre, post, mover, { afterScore, after, before }) {
     }
     let reply = null;
     try { reply = pos1 && uciMove(new Chess(pos1.fen()), line[1]); } catch { /* no reply */ }
-    if (reply?.captured && pos1.attackers(reply.to, mover).length === 0) {
-      const piece = `the ${PIECE[reply.captured]} on ${reply.to}`;
+    // En passant takes a pawn that is not on the target square
+    const takenOn = reply?.flags.includes('e') ? reply.to[0] + reply.from[1] : reply?.to;
+    if (reply?.captured && pos1.attackers(takenOn, mover).length === 0) {
+      const piece = `the ${PIECE[reply.captured]} on ${takenOn}`;
       return { head: `leaves ${piece} unprotected`, text: `${cap(piece)} is left unprotected: ${who} answers ${san[1]} and wins ${gain}.`, line: san };
     }
     // Pieces are named only when nothing comes back; otherwise the net loss is what counts
@@ -103,7 +105,7 @@ function damage(fen, uci, pre, post, mover, { afterScore, after, before }) {
   const best = pre.lines[0];
   const bestSw = best ? pvMaterialSwing(fen, best.pv, mover, 10, SHOW) : { swing: 0 };
   const chances = `${me}'s winning chances are ${pct(after)} instead of ${pct(before)}`;
-  if (bestSw.swing >= 1 && best.pv[0] !== uci) {
+  if (bestSw.swing >= 1 && best.pv[0] !== uci && sw.swing < 1) {
     const bestSan = pvToSan(fen, best.pv, 1)[0];
     const gain = bestSw.lost.length ? 'material' : describePieces(bestSw.won);
     return { head: `misses ${bestSan}, which wins ${gain}`, text: `It lets ${bestSan} go (see below). After ${san[1] || 'the reply'}, ${chances}.`, line: san };

@@ -23,6 +23,7 @@ export function startTunnel(localUrl, { bin = process.env.CLOUDFLARED || 'cloudf
 export function startNamedTunnel(token, { bin = process.env.CLOUDFLARED || 'cloudflared' } = {}) {
   const proc = spawn(bin, ['tunnel', '--no-autoupdate', 'run'], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true, env: { ...process.env, TUNNEL_TOKEN: token } });
   proc.stderr.on('data', (d) => { if (/ERR|error/.test(String(d))) console.error('[tunnel]', String(d).trim().slice(0, 300)); });
-  proc.on('exit', (c) => console.error(`[tunnel] cloudflared exited (${c})`));
+  // Without the tunnel the bot is unreachable: exit, so Docker (restart: unless-stopped) starts it again
+  proc.on('exit', (c) => { console.error(`[tunnel] cloudflared exited (${c})`); process.exit(1); });
   return { proc, stop: () => proc.kill() };
 }

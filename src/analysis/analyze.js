@@ -6,7 +6,7 @@ import { isBookPosition, openingName } from './book.js';
 import { pvToSan } from './chessutil.js';
 import { CLASS_ORDER } from '../shared/classes.js';
 
-export const REPORT_VERSION = 5;
+export const REPORT_VERSION = 6;
 // Depth 16 with 3 lines: alternatives need MultiPV 3, and an 80-ply game stays under ~15 s on 8 engines
 export const DEFAULT_DEPTH = Number(process.env.ANALYSIS_DEPTH) || 16;
 export const MULTIPV = 3;

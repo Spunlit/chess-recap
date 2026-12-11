@@ -102,6 +102,7 @@ export function createBot({ token, store, jobs, isAllowed, claimOwner, publicUrl
    */
   async function sendMedia(chatId, report, { format = 'mp4' } = {}) {
     let sent = 0;
+    let videoFailed = false;
     if (makeVideo) {
       const what = format === 'gif' ? 'GIF' : 'video';
       const note = await bot.api.sendMessage(chatId, `🎬 Making the replay ${what} of ${report.white} vs ${report.black}… about 15 seconds.`).catch(() => null);
@@ -118,6 +119,7 @@ export function createBot({ token, store, jobs, isAllowed, claimOwner, publicUrl
         sent++;
       } catch (e) {
         console.error('[video]', e.message);
+        videoFailed = true;
         if (note) await bot.api.editMessageText(chatId, note.message_id, 'Could not make the replay video. Try again from the report.').catch(() => {});
       } finally {
         clearInterval(action);
@@ -127,8 +129,10 @@ export function createBot({ token, store, jobs, isAllowed, claimOwner, publicUrl
     }
     if (makeCard) {
       const png = await makeCard(report).catch((e) => { console.error('[card]', e); return null; });
-      if (png) { await bot.api.sendPhoto(chatId, new InputFile(png, `${report.id}.png`)); sent++; }
+      // The card is extra: if it fails after the replay went out, a retry would only send the replay twice
+      if (png) await bot.api.sendPhoto(chatId, new InputFile(png, `${report.id}.png`)).then(() => { sent++; }, (e) => console.error('[card]', e.message));
     }
+    if (videoFailed) throw new Error('could not make the replay');
     if (!sent) throw new Error('nothing to send');
     console.log(`[bot] sent replay (${format}) and card for ${report.id}`);
   }

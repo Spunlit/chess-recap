@@ -19,6 +19,7 @@ RUN npx vite build && npm prune --omit=dev
 ENV NODE_ENV=production \
     ENGINE_PATH=/usr/games/stockfish \
     DB_FILE=/app/data/recap.db
+RUN mkdir -p /app/data && chown node:node /app/data
 VOLUME /app/data
 USER node
 CMD ["node", "scripts/start.js"]

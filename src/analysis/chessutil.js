@@ -33,8 +33,10 @@ export function material(chess) {
 export function pvMaterialSwing(fen, pv, color, maxPlies = 10, minPlies = 3) {
   const c = new Chess(fen);
   const start = material(c);
-  const startDiff = start[color] - start[opp(color)];
-  let diff = startDiff;
+  // A pawn that promotes on the line counts as the new piece from the start: promoting is not winning
+  // material from the opponent, and losing the new queen is losing a queen
+  const adj = { w: 0, b: 0 };
+  let diff = start[color] - start[opp(color)];
   let plies = 0;
   for (let i = 0; i < Math.min(pv.length, maxPlies); i++) {
     let m;
@@ -42,9 +44,15 @@ export function pvMaterialSwing(fen, pv, color, maxPlies = 10, minPlies = 3) {
     const mat = material(c);
     diff = mat[color] - mat[opp(color)];
     plies = i + 1;
+    if (m.promotion) {
+      adj[m.color] += VALUE[m.promotion] - 1;
+      start.pieces[m.color].p -= 1;
+      start.pieces[m.color][m.promotion] = (start.pieces[m.color][m.promotion] || 0) + 1;
+    }
     if (!m.captured && !m.promotion && !c.inCheck() && i >= minPlies - 1) break;
   }
   const end = material(c);
+  const startDiff = start[color] + adj[color] - start[opp(color)] - adj[opp(color)];
   return { plies, swing: diff - startDiff, lost: lostPieces(start, end, color), won: lostPieces(start, end, opp(color)) };
 }
 
