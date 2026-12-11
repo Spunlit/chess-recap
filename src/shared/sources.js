@@ -21,11 +21,16 @@ const SAN_TOKEN = /^(?:\d+\.(?:\.\.)?|O-O(?:-O)?[+#]?|[KQRBN]?[a-h]?[1-8]?x?[a-h
 export function parseInput(text) {
   const t = String(text || '').trim();
   if (!t) return { kind: 'unknown' };
+  if (t.startsWith('[')) return parsePgn(t); // a PGN may contain a [Link "…chess.com/game/…"] header
   let m = t.match(RE_CHESSCOM);
   if (m) return { kind: 'chesscom-game', type: (m[1] || m[2]).toLowerCase(), id: m[3] };
   m = t.match(RE_LICHESS);
   if (m) return { kind: 'lichess-game', id: m[1] };
   if (!looksLikePgn(t)) return { kind: 'unknown' };
+  return parsePgn(t);
+}
+
+function parsePgn(t) {
   try {
     const c = new Chess();
     c.loadPgn(t);

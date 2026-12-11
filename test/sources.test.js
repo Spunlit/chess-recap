@@ -42,6 +42,11 @@ test('full PGN and bare move list are both accepted as pgn', () => {
   assert.match(bare.pgn, /Bb5/);
 });
 
+test('a chess.com PGN with a [Link] header is a PGN, not a link', () => {
+  const withLink = `[Event "Live Chess"]\n[Link "https://www.chess.com/game/live/189071122782"]\n\n1. e4 e5 2. Nf3 {[%clk 0:02:58.1]} Nc6 *`;
+  assert.equal(parseInput(withLink).kind, 'pgn');
+});
+
 test('garbage is unknown, broken PGN is bad-pgn', () => {
   assert.equal(parseInput('hello there').kind, 'unknown');
   assert.equal(parseInput('').kind, 'unknown');
