@@ -1,6 +1,8 @@
 // Home: pick a site, enter a nick, fetch games (straight from the official APIs), tap one to review.
 import { api } from './api.js';
 import { h, clear } from './dom.js';
+import { uiIcon } from './icons.js';
+import { CLASSES } from '../src/shared/classes.js';
 import { go } from './main.js';
 import { listGames, parseInput, fetchGame } from '../src/shared/sources.js';
 
@@ -19,7 +21,7 @@ export async function renderHome(root) {
     role: 'tab', class: 'tab', 'aria-selected': String(state.tab === p.key),
     onclick: () => { state.tab = p.key; localStorage.setItem('tab', p.key); renderHome(root); },
   }, p.label)));
-  root.append(h('header', { class: 'home-head' }, h('h1', { class: 'brand' }, 'ChessRecap'), h('p', { class: 'lede' }, 'Pick a game, see every move graded.')), tabs, body);
+  root.append(h('header', { class: 'home-head' }, logo(), h('h1', { class: 'brand' }, 'ChessRecap'), h('p', { class: 'lede' }, 'Pick a game. Every move gets a grade, a reason and a better idea.')), tabs, body);
 
   if (!state.loaded) {
     try { state.nicks = (await api.me()).nicks; } catch (e) { if (e.code === 401) state.auth = false; }
@@ -42,7 +44,7 @@ function renderPlatform(body, platform) {
     if (state.auth && nick !== state.nicks[platform]) { state.nicks = (await api.setNick(platform, nick).catch(() => ({ nicks: state.nicks }))).nicks; }
     delete cache[platform];
     load(list, platform, nick, false);
-  } }, input, h('button', { class: 'btn', type: 'submit' }, saved ? 'Sync' : 'Fetch games'));
+  } }, input, h('button', { class: 'btn', type: 'submit' }, saved ? uiIcon('sync', 18) : null, saved ? 'Sync' : 'Fetch games'));
   body.append(form, list);
   if (saved) load(list, platform, saved, true);
 }
@@ -126,4 +128,10 @@ function when(ms) {
   if (d < 2) return 'yesterday';
   if (d < 7) return `${Math.floor(d)} days ago`;
   return new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: new Date(ms).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+}
+
+// The mark: a short move fingerprint, the same strip the report and the card use
+function logo() {
+  const ticks = ['book', 'best', 'good', 'inaccuracy', 'best', 'great', 'best', 'mistake', 'best', 'brilliant', 'best', 'blunder'];
+  return h('div', { class: 'logo', 'aria-hidden': 'true' }, ticks.map((c) => h('i', { class: ['inaccuracy', 'great', 'mistake', 'brilliant', 'blunder'].includes(c) ? 'loud' : 'quiet', style: { '--c': CLASSES[c].color } })));
 }

@@ -27,7 +27,7 @@ Telegram Mini App ── cloudflared tunnel ─┘        │
 ```
 
 - **Games** come only from official APIs: the Chess.com Published-Data API (player archives) and the Lichess export API. A Chess.com link carries no username, so the bot asks once for yours and finds the game in your archive.
-- **Analysis** runs in a separate worker process on `127.0.0.1`. Every position is searched at depth 18 with MultiPV 2 by a pool of Stockfish engines (an 80-ply game takes 11–40 s on a laptop, depending on load). Classes use the loss of winning chances (Lichess win-% model), plus rules for misses, only-moves and sacrifices. Every line shown is engine output.
+- **Analysis** runs in a separate worker process on `127.0.0.1`. Every position is searched at depth 16 with MultiPV 3 (the best move plus two alternatives) by a pool of Stockfish engines (an 80-ply game takes 13–30 s on a laptop, depending on load). Classes use the loss of winning chances (Lichess win-% model), plus rules for misses, only-moves and sacrifices. Every line shown is engine output.
 - **Security:** every Mini App API call carries Telegram `initData`, checked with HMAC; only allowed Telegram users get answers; the worker never listens outside localhost; the bot token lives in `.env` only and is redacted from logs; strict CSP on the Mini App.
 - **Media:** the share card and replay frames are SVG rendered with resvg; frames are joined into MP4 with ffmpeg in a child process, so the bot never blocks.
 

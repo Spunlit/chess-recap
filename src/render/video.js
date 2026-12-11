@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { Resvg } from '@resvg/resvg-js';
-import { CLASSES } from '../shared/classes.js';
-import { boardSvg, symText } from './board-svg.js';
+import { CLASSES, classIcon } from '../shared/classes.js';
+import { boardSvg } from './board-svg.js';
 
 const W = 720, BOARD = 720, TOP = 96, BOTTOM = 184, H = TOP + BOARD + BOTTOM;
 const STEP = 0.35, HOLD = 1.0, END = 2.5;
@@ -32,8 +32,7 @@ function frameSvg(r, ply, orientation) {
 
   const caption = m
     ? `<text x="24" y="${TOP + BOARD + 64}" font-size="40" font-weight="800" fill="#f2f3f5">${Math.ceil(m.ply / 2)}${m.color === 'w' ? '.' : '...'} ${esc(m.san)}</text>
-       <circle cx="${W - 230}" cy="${TOP + BOARD + 50}" r="18" fill="${CLASSES[m.cls].color}"/>
-       <text x="${W - 230}" y="${TOP + BOARD + 57}" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">${esc(symText(m.cls))}</text>
+       ${classIcon(m.cls, { size: 38, x: W - 249, y: TOP + BOARD + 31 })}
        <text x="${W - 202}" y="${TOP + BOARD + 60}" font-size="30" font-weight="700" fill="${CLASSES[m.cls].color}">${esc(CLASSES[m.cls].label)}</text>`
     : `<text x="24" y="${TOP + BOARD + 64}" font-size="34" font-weight="700" fill="#8d939c">${esc(cut(r.opening || 'Start', 40))}</text>`;
 
@@ -54,8 +53,7 @@ function summarySvg(r) {
   const keys = ['brilliant', 'great', 'best', 'inaccuracy', 'mistake', 'miss', 'blunder'];
   const rows = keys.map((k, i) => {
     const y = 300 + i * 72;
-    return `<circle cx="44" cy="${y - 10}" r="18" fill="${CLASSES[k].color}"/>
-      <text x="44" y="${y - 3}" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">${esc(symText(k))}</text>
+    return `${classIcon(k, { size: 38, x: 25, y: y - 29 })}
       <text x="80" y="${y}" font-size="30" font-weight="600" fill="#c9ccd2">${CLASSES[k].label}</text>
       <text x="${W - 190}" y="${y}" text-anchor="end" font-size="36" font-weight="800" fill="#f2f3f5">${r.summary.w.counts[k]}</text>
       <text x="${W - 24}" y="${y}" text-anchor="end" font-size="36" font-weight="800" fill="#f2f3f5">${r.summary.b.counts[k]}</text>`;

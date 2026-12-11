@@ -1,6 +1,6 @@
 // Share card (PNG, 1200x630): players, accuracy, the move fingerprint, key class counts.
 import { Resvg } from '@resvg/resvg-js';
-import { CLASSES } from '../shared/classes.js';
+import { CLASSES, classIcon } from '../shared/classes.js';
 
 const W = 1200, H = 630;
 const QUIET = new Set(['best', 'excellent', 'good', 'book']);
@@ -30,8 +30,7 @@ export function cardSvg(r) {
   const counts = KEYS.map((k, i) => {
     const cx = x0 + i * colW;
     const w = r.summary.w.counts[k], b = r.summary.b.counts[k];
-    return `<circle cx="${cx + 14}" cy="470" r="14" fill="${CLASSES[k].color}"/>
-      <text x="${cx + 14}" y="476" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">${esc(CLASSES[k].sym.replace('★', '*'))}</text>
+    return `${classIcon(k, { size: 28, x: cx, y: 456 })}
       <text x="${cx + 38}" y="478" font-size="22" font-weight="600" fill="#c9ccd2">${esc(CLASSES[k].label)}</text>
       <text x="${cx}" y="528" font-size="34" font-weight="800" fill="#f2f3f5">${w}<tspan dx="8" fill="#6d737c" font-weight="500">/</tspan><tspan dx="8">${b}</tspan></text>`;
   }).join('');

@@ -89,7 +89,10 @@ export function openingName(headers, fens) {
   if (headers.Opening && headers.Opening !== '?') return headers.Opening;
   if (headers.ECOUrl) {
     const slug = headers.ECOUrl.split('/').pop();
-    if (slug) return decodeURIComponent(slug).replace(/-/g, ' ').replace(/\.{3}/g, '...').replace(/(\d)\s(\w)/g, '$1.$2');
+    // "Scotch-Game-3...d6" -> "Scotch Game": keep the words before the first move
+    const words = decodeURIComponent(slug || '').split('...')[0].split('-');
+    const name = words.slice(0, words.findIndex((w) => /^\d/.test(w)) >>> 0).join(' ').trim();
+    if (name) return name;
   }
   let name = null;
   for (const f of fens) { const n = bookName(f); if (n) name = n; }

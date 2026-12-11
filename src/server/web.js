@@ -19,7 +19,8 @@ const CSP = [
 const ID_RE = /^[\w-]{3,64}$/;
 const NICK_RE = /^[A-Za-z0-9_-]{2,30}$/;
 
-export function createWeb({ store, jobs, botToken, isAllowed, staticDir, card }) {
+export function createWeb({ store, jobs, botToken, isAllowed, staticDir, card, share }) {
+  const sharing = new Set(); // tg ids with a video on the way
   const root = path.resolve(staticDir);
 
   const json = (res, code, body) => {
@@ -67,6 +68,19 @@ export function createWeb({ store, jobs, botToken, isAllowed, staticDir, card })
 
     let m = p.match(/^\/api\/status\/([\w-]{3,64})$/);
     if (m && req.method === 'GET') return json(res, 200, await jobs.status(m[1]));
+
+    m = p.match(/^\/api\/share\/([\w-]{3,64})$/);
+    if (m && req.method === 'POST') {
+      // Target is always the verified user from initData, never a value from the request
+      const r = store.getReport(m[1]);
+      if (!r) return json(res, 404, { error: 'not ready' });
+      if (!share) return json(res, 501, { error: 'sharing is off' });
+      if (sharing.has(user.id)) return json(res, 429, { error: 'already sending' });
+      sharing.add(user.id);
+      try { await share(user.id, r); return json(res, 200, { ok: true }); }
+      catch (e) { console.error('[share]', e.message); return json(res, 502, { error: 'could not send to the chat' }); }
+      finally { sharing.delete(user.id); }
+    }
 
     m = p.match(/^\/api\/report\/([\w-]{3,64})$/);
     if (m && req.method === 'GET') {

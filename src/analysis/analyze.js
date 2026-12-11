@@ -1,13 +1,15 @@
 // PGN -> report JSON: engine lines for every position, class + explanation for every move.
 import { Chess } from 'chess.js';
 import { classifyMove } from './classify.js';
-import { explainMove } from './explain.js';
+import { explainMove, reasonsFor } from './explain.js';
 import { isBookPosition, openingName } from './book.js';
 import { pvToSan } from './chessutil.js';
 import { CLASS_ORDER } from '../shared/classes.js';
 
-export const REPORT_VERSION = 1;
-export const DEFAULT_DEPTH = Number(process.env.ANALYSIS_DEPTH) || 18;
+export const REPORT_VERSION = 3;
+// Depth 16 with 3 lines: alternatives need MultiPV 3, and an 80-ply game stays under ~15 s on 8 engines
+export const DEFAULT_DEPTH = Number(process.env.ANALYSIS_DEPTH) || 16;
+export const MULTIPV = 3;
 
 const toWhiteCp = (score, fen) => {
   const sign = fen.split(' ')[1] === 'w' ? 1 : -1;
@@ -32,7 +34,7 @@ export async function analyzeGame(game, { pool, depth = DEFAULT_DEPTH, onProgres
   const fens = [startFen, ...history.map((m) => m.after)];
   const total = fens.length;
 
-  const positions = await pool.analyzeAll(fens, { depth, multipv: 2 }, (done) => onProgress && onProgress(done, total));
+  const positions = await pool.analyzeAll(fens, { depth, multipv: MULTIPV }, (done) => onProgress && onProgress(done, total));
   const opening = openingName(h, fens);
 
   const moves = [];
@@ -49,12 +51,14 @@ export async function analyzeGame(game, { pool, depth = DEFAULT_DEPTH, onProgres
     if (res.cls === 'great' && prev?.captured && m.captured && m.to === prev.to) res.cls = 'best';
     const ex = explainMove({ fenBefore: fens[i], fenAfter: fens[i + 1], color: m.color, res, pre, post, opening });
     const bestSan = pvToSan(fens[i], [res.bestUci], 1)[0] || null;
+    const rs = reasonsFor({ fenBefore: fens[i], uci, color: m.color, res, pre, post });
     moves.push({
       ply: i + 1, color: m.color, san: m.san, uci, from: m.from, to: m.to,
       fenBefore: fens[i], fenAfter: fens[i + 1],
       cls: res.cls, loss: +res.loss.toFixed(1),
       best: { san: bestSan, uci: res.bestUci },
       text: ex.text, line: ex.line, lineFrom: ex.lineFrom,
+      why: rs.why, alts: rs.alts,
     });
     prevCls = res.cls;
   }

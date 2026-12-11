@@ -70,7 +70,7 @@ export function createWorker({ pool, depth } = {}) {
       const job = jobs.get(m[1]);
       if (!job) return send(res, 404, { error: 'no such job' });
       const ahead = job.status === 'queued' ? queue.indexOf(job) + (busy ? 1 : 0) : 0;
-      return send(res, 200, { status: job.status, done: job.done, total: job.total, ahead, report: job.report, error: job.error });
+      return send(res, 200, { status: job.status, done: job.done, total: job.total, ahead, report: job.report, error: job.error, pgn: job.status === 'done' ? undefined : job.game.pgn });
     }
     send(res, 404, { error: 'not found' });
   });

@@ -1,3 +1,4 @@
+import { REPORT_VERSION } from '../analysis/analyze.js';
 // One SQLite file: report cache + per-user nicks. Nothing else about users is stored.
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
@@ -23,7 +24,9 @@ export function openStore(file = process.env.DB_FILE || 'data/recap.db') {
     putSetting: db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)'),
   };
   return {
-    getReport(id) { const r = q.getReport.get(id); return r ? JSON.parse(r.json) : null; },
+    // Reports from an older analysis version count as missing, so they are analyzed again
+    getAnyReport(id) { const r = q.getReport.get(id); return r ? JSON.parse(r.json) : null; },
+    getReport(id) { const r = q.getReport.get(id); const rep = r ? JSON.parse(r.json) : null; return rep && rep.version >= REPORT_VERSION ? rep : null; },
     putReport(report) { q.putReport.run(report.id, JSON.stringify(report), Date.now()); },
     getNicks(tgId) { const r = q.getUser.get(tgId); return { chesscom: r?.chesscom || null, lichess: r?.lichess || null }; },
     setNick(tgId, platform, nick) {

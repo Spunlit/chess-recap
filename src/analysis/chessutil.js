@@ -35,15 +35,17 @@ export function pvMaterialSwing(fen, pv, color, maxPlies = 10, minPlies = 3) {
   const start = material(c);
   const startDiff = start[color] - start[opp(color)];
   let diff = startDiff;
+  let plies = 0;
   for (let i = 0; i < Math.min(pv.length, maxPlies); i++) {
     let m;
     try { m = uciMove(c, pv[i]); } catch { break; }
     const mat = material(c);
     diff = mat[color] - mat[opp(color)];
+    plies = i + 1;
     if (!m.captured && !m.promotion && !c.inCheck() && i >= minPlies - 1) break;
   }
   const end = material(c);
-  return { swing: diff - startDiff, lost: lostPieces(start, end, color), won: lostPieces(start, end, opp(color)) };
+  return { plies, swing: diff - startDiff, lost: lostPieces(start, end, color), won: lostPieces(start, end, opp(color)) };
 }
 
 function lostPieces(a, b, color) {

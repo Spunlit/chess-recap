@@ -74,3 +74,29 @@ test('Opera game: the mating queen sacrifice 16.Qb8+ is brilliant', async () => 
   assert.match(qb8.text, /forces mate in 2/);
   assert.equal(r.moves.at(-1).cls, 'best');
 });
+
+test('reasons and alternatives: lines are legal and claims match their lines', async () => {
+  const { Chess } = await import('chess.js');
+  const { VALUE } = await import('../src/analysis/chessutil.js');
+  const pgn = '1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0';
+  const r = await analyzeGame({ id: 'pgn-opera2', pgn }, { pool, depth: 12 });
+  const mat = (c, side) => c.board().flat().filter((x) => x && x.color === side).reduce((a, x) => a + (x.type === 'k' ? 0 : VALUE[x.type]), 0);
+  let checked = 0;
+  for (const m of r.moves) {
+    for (const item of [...m.why, ...m.alts]) {
+      const c = new Chess(m.fenBefore);
+      const startDiff = mat(c, m.color) - mat(c, m.color === 'w' ? 'b' : 'w');
+      for (const san of item.line) c.move(san); // throws if illegal
+      const diff = mat(c, m.color) - mat(c, m.color === 'w' ? 'b' : 'w') - startDiff;
+      const text = item.text || '';
+      if (/(\bit|^)[Ww]ins (a|an|material) /.test(text)) assert.ok(diff >= 1, `${m.san}: "${text}" but material ${diff} on ${item.line.join(' ')}`);
+      if (/answers .* and wins /.test(text)) assert.ok(diff <= -1, `${m.san}: "${text}" but material ${diff}`);
+      if (/is checkmate/.test(text)) assert.match(item.line[0], /#$/);
+      checked++;
+    }
+    if (m.cls !== 'book') assert.ok(m.why.length >= 1, `${m.san} has no reason`);
+  }
+  assert.ok(checked > 30);
+  const qb8 = r.moves.find((m) => m.san === 'Qb8+');
+  assert.match(qb8.why[0].text, /forces mate in 2/);
+});

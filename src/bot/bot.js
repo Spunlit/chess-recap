@@ -88,25 +88,32 @@ export function createBot({ token, store, jobs, isAllowed, claimOwner, publicUrl
       const url = publicUrl();
       const kb = url ? new InlineKeyboard().webApp('View report', `${url}/?r=${encodeURIComponent(report.id)}`) : undefined;
       await edit(summaryText(report) + (url ? '' : '\n\n(The report page is starting up — send the game again in a minute.)'), { reply_markup: kb });
-      if (makeCard) {
-        const png = await makeCard(report).catch((e) => { console.error('[card]', e); return null; });
-        if (png) await ctx.replyWithPhoto(new InputFile(png, `${report.id}.png`)).catch((e) => console.error('[card send]', e.message));
-      }
-      if (makeVideo) {
-        await ctx.replyWithChatAction('upload_video').catch(() => {});
-        const nicks = Object.values(store.getNicks(uid)).filter(Boolean).map((x) => x.toLowerCase());
-        const orientation = nicks.includes(String(report.black).toLowerCase()) && !nicks.includes(String(report.white).toLowerCase()) ? 'black' : 'white';
-        const file = await makeVideo(report, { orientation }).catch((e) => { console.error('[video]', e); return null; });
-        if (file) {
-          await ctx.replyWithAnimation(new InputFile(file), { width: 720, height: 1000 }).catch((e) => console.error('[video send]', e.message));
-          fs.rm(path.dirname(file), { recursive: true, force: true }, () => {});
-        }
-      }
+      await sendMedia(uid, report).catch((e) => console.error('[media]', e.message));
     } catch (e) {
       console.error('[bot] analysis failed', e);
       return edit('Analysis failed. Please try again.');
     }
   });
+
+  /** Share card + replay video to a user's chat (the chat flow and the Mini App button). Throws if nothing was sent. */
+  async function sendMedia(chatId, report) {
+    let sent = 0;
+    if (makeCard) {
+      const png = await makeCard(report).catch((e) => { console.error('[card]', e); return null; });
+      if (png) { await bot.api.sendPhoto(chatId, new InputFile(png, `${report.id}.png`)); sent++; }
+    }
+    if (makeVideo) {
+      await bot.api.sendChatAction(chatId, 'upload_video').catch(() => {});
+      const nicks = Object.values(store.getNicks(chatId)).filter(Boolean).map((x) => x.toLowerCase());
+      const orientation = nicks.includes(String(report.black).toLowerCase()) && !nicks.includes(String(report.white).toLowerCase()) ? 'black' : 'white';
+      const file = await makeVideo(report, { orientation });
+      try { await bot.api.sendAnimation(chatId, new InputFile(file), { width: 720, height: 1000 }); sent++; }
+      finally { fs.rm(path.dirname(file), { recursive: true, force: true }, () => {}); }
+    }
+    if (!sent) throw new Error('nothing to send');
+    console.log(`[bot] sent card and replay for ${report.id}`);
+  }
+  bot.sendMedia = sendMedia;
 
   bot.catch((e) => console.error('[bot]', e.error || e));
   return bot;

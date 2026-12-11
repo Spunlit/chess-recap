@@ -2,10 +2,10 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { Chess } from 'chess.js';
-import { CLASSES } from '../shared/classes.js';
+import { classIcon } from '../shared/classes.js';
 
 const require = createRequire(import.meta.url);
-const LIGHT = '#e3e6ea', DARK = '#8f9cae', LAST = 'rgba(247,198,49,0.5)';
+const LIGHT = '#dfe5ec', DARK = '#7189a6', LAST = 'rgba(247,198,49,0.5)';
 
 let PIECES = null; // 'wp' -> base64 svg
 function pieces() {
@@ -44,15 +44,10 @@ export function boardSvg(x, y, size, { fen, orientation = 'white', lastMove, bad
   if (badge) {
     const [px, py] = pos(badge.square);
     const R = s * 0.24, cx = Math.min(size - R - 2, px + s - R * 0.35), cy = Math.max(R + 2, py + R * 0.35);
-    const c = CLASSES[badge.cls];
-    out.push(`<circle cx="${cx}" cy="${cy + 1.5}" r="${R}" fill="rgba(0,0,0,0.35)"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="${c.color}"/>`);
-    out.push(`<text x="${cx}" y="${cy + R * 0.36}" text-anchor="middle" font-size="${R * 1.05}" font-weight="800" fill="#fff">${symText(badge.cls)}</text>`);
+    out.push(`<circle cx="${cx}" cy="${cy + 1.5}" r="${R}" fill="rgba(0,0,0,0.35)"/>`);
+    out.push(classIcon(badge.cls, { size: R * 2, x: cx - R, y: cy - R }));
   }
   out.push('</g>');
   return out.join('');
 }
 
-// Text-only symbols (emoji do not render in every font)
-export function symText(cls) {
-  return { best: '★', excellent: '✓✓', good: '✓', book: 'B' }[cls] || CLASSES[cls].sym;
-}
