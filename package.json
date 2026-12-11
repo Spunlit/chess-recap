@@ -1,0 +1,27 @@
+{
+  "name": "chess-recap",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Telegram bot + Mini App: send a chess game, get a visual game review.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "worker": "node src/worker/server.js",
+    "app": "node src/app.js",
+    "build": "vite build",
+    "dev:web": "vite"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "chess.js": "^1.4.0",
+    "chessground": "^9.2.1",
+    "grammy": "^1.48.0",
+    "stockfish": "^19.0.2"
+  },
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}
