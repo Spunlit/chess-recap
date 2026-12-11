@@ -19,5 +19,5 @@ export const api = {
   analyze: (game) => call('POST', '/api/analyze', { game }),
   status: (id) => call('GET', `/api/status/${encodeURIComponent(id)}`),
   report: (id) => call('GET', `/api/report/${encodeURIComponent(id)}`),
-  share: (id) => call('POST', `/api/share/${encodeURIComponent(id)}`),
+  share: (id, format) => call('POST', `/api/share/${encodeURIComponent(id)}`, { format }),
 };

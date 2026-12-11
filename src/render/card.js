@@ -1,50 +1,58 @@
-// Share card (PNG, 1200x630): players, accuracy, the move fingerprint, key class counts.
+// Share card (PNG, 1200x630): who won, accuracy, "who was better, move by move" with the key
+// moves marked and named, and the class counts.
 import { Resvg } from '@resvg/resvg-js';
 import { CLASSES, classIcon } from '../shared/classes.js';
+import { evalGraph } from './graph.js';
 
 const W = 1200, H = 630;
-const QUIET = new Set(['best', 'excellent', 'good', 'book']);
 const KEYS = ['brilliant', 'great', 'best', 'inaccuracy', 'mistake', 'miss', 'blunder'];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const cut = (s, n) => (String(s).length > n ? String(s).slice(0, n - 1) + '…' : String(s));
-const FONT = "Segoe UI, Inter, Roboto, Helvetica, Arial, sans-serif";
+const FONT = 'Segoe UI, Inter, Roboto, Helvetica, Arial, sans-serif';
+
+export function headline(r) {
+  if (r.result === '1-0') return `${cut(r.white, 22)} won`;
+  if (r.result === '0-1') return `${cut(r.black, 22)} won`;
+  return r.result === '1/2-1/2' ? 'Draw' : 'Unfinished game';
+}
 
 export function cardSvg(r) {
   const n = r.moves.length;
-  const x0 = 64, x1 = W - 64, sw = (x1 - x0) / Math.max(1, n);
-  const ticks = r.moves.map((m, i) => {
-    const loud = !QUIET.has(m.cls);
-    const h = loud ? 120 : 44;
-    return `<rect x="${(x0 + i * sw + 0.75).toFixed(1)}" y="${(400 - h).toFixed(1)}" width="${Math.max(1, sw - 1.5).toFixed(1)}" height="${h}" rx="1.5" fill="${CLASSES[m.cls].color}" opacity="${loud ? 1 : 0.5}"/>`;
-  }).join('');
+  const x0 = 56, x1 = W - 56;
 
-  const player = (side, y) => {
+  const player = (side, x, anchor) => {
     const name = side === 'w' ? r.white : r.black;
     const elo = side === 'w' ? r.whiteElo : r.blackElo;
-    return `<circle cx="80" cy="${y - 12}" r="12" fill="${side === 'w' ? '#ffffff' : '#1d2026'}" stroke="#e7e9ed" stroke-width="2.5"/>
-      <text x="108" y="${y}" font-size="38" font-weight="700" fill="#f2f3f5">${esc(cut(name, 24))}${elo ? `<tspan dx="14" fill="#8d939c" font-weight="400">${elo}</tspan>` : ''}</text>
-      <text x="${x1}" y="${y + 2}" text-anchor="end" font-size="56" font-weight="800" fill="#f2f3f5">${r.summary[side].accuracy ?? '–'}</text>`;
+    const dot = anchor === 'start' ? x : x - 14;
+    const tx = anchor === 'start' ? x + 26 : x - 26;
+    return `<text x="${x}" y="150" text-anchor="${anchor}" font-size="64" font-weight="800" fill="#f2f3f5">${r.summary[side].accuracy?.toFixed(1) ?? '–'}</text>
+      <rect x="${dot}" y="168" width="14" height="14" rx="3" fill="${side === 'w' ? '#f7f7f5' : '#24272b'}" stroke="#9aa0a8" stroke-width="1.5"/>
+      <text x="${tx}" y="181" text-anchor="${anchor}" font-size="22" font-weight="600" fill="#c9ccd2">${esc(cut(name, 22))}${elo ? `<tspan dx="8" fill="#8d939c" font-weight="400">${elo}</tspan>` : ''}</text>`;
   };
 
   const colW = (x1 - x0) / KEYS.length;
   const counts = KEYS.map((k, i) => {
     const cx = x0 + i * colW;
-    const w = r.summary.w.counts[k], b = r.summary.b.counts[k];
-    return `${classIcon(k, { size: 28, x: cx, y: 456 })}
-      <text x="${cx + 38}" y="478" font-size="22" font-weight="600" fill="#c9ccd2">${esc(CLASSES[k].label)}</text>
-      <text x="${cx}" y="528" font-size="34" font-weight="800" fill="#f2f3f5">${w}<tspan dx="8" fill="#6d737c" font-weight="500">/</tspan><tspan dx="8">${b}</tspan></text>`;
+    return `${classIcon(k, { size: 26, x: cx, y: 494 })}
+      <text x="${cx + 34}" y="514" font-size="20" font-weight="600" fill="#c9ccd2">${esc(CLASSES[k].label)}</text>
+      <text x="${cx}" y="560" font-size="32" font-weight="800" fill="#f2f3f5">${r.summary.w.counts[k]}<tspan dx="8" fill="#6d737c" font-weight="500">/</tspan><tspan dx="8">${r.summary.b.counts[k]}</tspan></text>`;
   }).join('');
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">
     <rect width="${W}" height="${H}" fill="#16181c"/>
-    ${player('w', 112)}
-    ${player('b', 182)}
-    <text x="${x0}" y="246" font-size="24" fill="#8d939c"><tspan fill="#f2f3f5" font-weight="700">${esc(r.result)}</tspan>${r.opening ? `<tspan dx="16">${esc(cut(r.opening, 70))}</tspan>` : ''}</text>
-    <line x1="${x0}" x2="${x1}" y1="400.5" y2="400.5" stroke="#2c3037"/>
-    ${ticks}
+    <text x="${x0}" y="62" font-size="34" font-weight="800" fill="#f2f3f5">${esc(headline(r))}<tspan dx="16" font-size="26" fill="#8d939c" font-weight="600">${esc(r.result.replace('1/2-1/2', '½–½'))}</tspan></text>
+    ${r.opening ? `<text x="${x1}" y="60" text-anchor="end" font-size="20" fill="#8d939c">${esc(cut(r.opening, 46))}</text>` : ''}
+    ${player('w', x0, 'start')}
+    ${player('b', x1, 'end')}
+    <text x="${W / 2}" y="140" text-anchor="middle" font-size="20" fill="#8d939c">accuracy</text>
+    <text x="${x0}" y="232" font-size="20" font-weight="600" fill="#c9ccd2">Who was better, move by move</text>
+    <text x="${x1}" y="232" text-anchor="end" font-size="18" fill="#8d939c">up = White, down = Black</text>
+    ${evalGraph(r, { x: x0, y: 246, w: x1 - x0, h: 190 }, { icon: 28, labels: 4 })}
+    <text x="${x0}" y="462" font-size="16" fill="#6d737c">move 1</text>
+    <text x="${x1}" y="462" text-anchor="end" font-size="16" fill="#6d737c">move ${Math.ceil(n / 2)}</text>
     ${counts}
-    <text x="${x0}" y="590" font-size="20" fill="#6d737c">white / black · ${Math.ceil(n / 2)} moves</text>
-    <text x="${x1}" y="590" text-anchor="end" font-size="22" font-weight="700" fill="#8d939c">ChessRecap</text>
+    <text x="${x0}" y="606" font-size="17" fill="#6d737c">White / Black</text>
+    <text x="${x1}" y="606" text-anchor="end" font-size="20" font-weight="700" fill="#8d939c">ChessRecap</text>
   </svg>`;
 }
 

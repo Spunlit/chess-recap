@@ -95,23 +95,42 @@ export function createBot({ token, store, jobs, isAllowed, claimOwner, publicUrl
     }
   });
 
-  /** Share card + replay video to a user's chat (the chat flow and the Mini App button). Throws if nothing was sent. */
-  async function sendMedia(chatId, report) {
+  /**
+   * Replay + share card to a user's chat (chat flow and the Mini App button). Throws if nothing was sent.
+   * format: 'mp4' = a real video with a player, 'gif' = Telegram animation (silent loop).
+   * A note says the replay is coming, so the user knows to wait; it is removed once the replay arrives.
+   */
+  async function sendMedia(chatId, report, { format = 'mp4' } = {}) {
     let sent = 0;
+    if (makeVideo) {
+      const what = format === 'gif' ? 'GIF' : 'video';
+      const note = await bot.api.sendMessage(chatId, `🎬 Making the replay ${what} of ${report.white} vs ${report.black}… about 15 seconds.`).catch(() => null);
+      const action = setInterval(() => bot.api.sendChatAction(chatId, 'upload_video').catch(() => {}), 4500);
+      bot.api.sendChatAction(chatId, 'upload_video').catch(() => {});
+      const nicks = Object.values(store.getNicks(chatId)).filter(Boolean).map((x) => x.toLowerCase());
+      const orientation = nicks.includes(String(report.black).toLowerCase()) && !nicks.includes(String(report.white).toLowerCase()) ? 'black' : 'white';
+      let file = null;
+      try {
+        file = await makeVideo(report, { orientation });
+        const caption = `${report.white} vs ${report.black} · ${report.result}`;
+        if (format === 'gif') await bot.api.sendAnimation(chatId, new InputFile(file, `${report.id}.mp4`), { width: 720, height: 1000, caption });
+        else await bot.api.sendVideo(chatId, new InputFile(file, `ChessRecap-${report.id}.mp4`), { width: 720, height: 1000, caption, supports_streaming: true });
+        sent++;
+      } catch (e) {
+        console.error('[video]', e.message);
+        if (note) await bot.api.editMessageText(chatId, note.message_id, 'Could not make the replay video. Try again from the report.').catch(() => {});
+      } finally {
+        clearInterval(action);
+        if (file) fs.rm(path.dirname(file), { recursive: true, force: true }, () => {});
+      }
+      if (sent && note) await bot.api.deleteMessage(chatId, note.message_id).catch(() => {});
+    }
     if (makeCard) {
       const png = await makeCard(report).catch((e) => { console.error('[card]', e); return null; });
       if (png) { await bot.api.sendPhoto(chatId, new InputFile(png, `${report.id}.png`)); sent++; }
     }
-    if (makeVideo) {
-      await bot.api.sendChatAction(chatId, 'upload_video').catch(() => {});
-      const nicks = Object.values(store.getNicks(chatId)).filter(Boolean).map((x) => x.toLowerCase());
-      const orientation = nicks.includes(String(report.black).toLowerCase()) && !nicks.includes(String(report.white).toLowerCase()) ? 'black' : 'white';
-      const file = await makeVideo(report, { orientation });
-      try { await bot.api.sendAnimation(chatId, new InputFile(file), { width: 720, height: 1000 }); sent++; }
-      finally { fs.rm(path.dirname(file), { recursive: true, force: true }, () => {}); }
-    }
     if (!sent) throw new Error('nothing to send');
-    console.log(`[bot] sent card and replay for ${report.id}`);
+    console.log(`[bot] sent replay (${format}) and card for ${report.id}`);
   }
   bot.sendMedia = sendMedia;
 

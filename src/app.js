@@ -34,7 +34,7 @@ const videoMaker = process.env.VIDEO === 'off' ? null : (await import('./render/
 
 let publicUrl = process.env.PUBLIC_URL || null;
 let bot = null;
-const web = createWeb({ store, jobs, botToken: token, isAllowed, staticDir: 'miniapp/dist', card: cardMaker, share: (uid, report) => bot.sendMedia(uid, report) });
+const web = createWeb({ store, jobs, botToken: token, isAllowed, staticDir: 'miniapp/dist', card: cardMaker, share: (uid, report, opts) => bot.sendMedia(uid, report, opts) });
 await new Promise((r) => web.listen(port, '127.0.0.1', r));
 console.log(`[app] Mini App server on http://127.0.0.1:${port}`);
 

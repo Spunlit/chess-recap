@@ -202,9 +202,16 @@ button { cursor: pointer; }
 .duel-name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .duel-label { color: var(--hint); font-size: 13px; padding-bottom: 4px; }
 
-.share-box { margin-top: 12px; }
+.share-box { margin-top: 4px; display: grid; gap: 10px; }
+.section-title.first { margin-top: 20px; margin-bottom: 2px; }
+.share-progress { height: 4px; border-radius: 2px; background: var(--bg2); overflow: hidden; }
+.share-progress[hidden] { display: none; }
+.share-progress i { display: block; height: 100%; width: 35%; border-radius: 2px; background: linear-gradient(90deg, #81b64c, #1baca6); animation: working 1.2s ease-in-out infinite alternate; }
+.share-progress.done i { width: 100%; animation: none; transform: none; }
+/* No fake percent: the bar only says "working" until the server answers */
+@keyframes working { from { transform: translateX(0); } to { transform: translateX(186%); } }
 .btn.share { width: 100%; }
-.share-note { margin: 8px 2px 0; color: var(--hint); font-size: 14px; }
+.share-note { margin: 0 2px; color: var(--hint); font-size: 14px; }
 
 .moments { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .moment { width: 100%; display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 0; border-radius: var(--r); background: var(--bg2); text-align: left; position: relative; overflow: hidden; }
@@ -230,18 +237,7 @@ button { cursor: pointer; }
 .seg-btn[aria-selected='true'] { background: var(--bg); color: var(--text); box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 16%, transparent); }
 .report.a .summary { padding-top: 8px; }
 
-/* Layout B: the story first */
-.hero { display: grid; gap: 14px; padding: 6px 0 4px; }
-.hero-title { font: 850 30px/1.08 var(--display); font-stretch: 114%; letter-spacing: -0.02em; margin: -4px 0 0; overflow-wrap: anywhere; }
-.bigstrip { display: flex; align-items: flex-end; gap: 2px; height: 56px; }
-.bigstrip i { flex: 1; min-width: 0; background: var(--c); border-radius: 2px 2px 0 0; }
-.bigstrip i.quiet { height: 30%; opacity: .5; }
-.bigstrip i.loud { height: 100%; }
 
-/* Temporary layout switch while the user picks */
-.design-switch { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 28px 0 0; color: var(--hint); font-size: 13px; }
-.design-switch button { width: 36px; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: none; font-weight: 700; }
-.design-switch button[aria-pressed='true'] { background: var(--text); color: var(--bg); }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }

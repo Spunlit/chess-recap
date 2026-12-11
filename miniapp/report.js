@@ -1,6 +1,4 @@
-// Report. Two layouts on the same parts while the user picks one:
-//   A "Coach": board first, summary on its own tab.
-//   B "Recap": summary and key moments first, the board below.
+// Report: board first ("Review" tab), summary on its own tab.
 // Parts: player bars, board (class badge, arrows, line preview), eval graph over the move
 // fingerprint (the scrubber), the coach card (why + alternatives), summary, share button.
 import { Chessground } from 'chessground';
@@ -16,17 +14,11 @@ const QUIET = new Set(['best', 'excellent', 'good', 'book']);
 const NO_ARROW = new Set(['best', 'book', 'great', 'brilliant', 'excellent']);
 const KEY = new Set(['brilliant', 'great', 'miss', 'mistake', 'blunder']);
 
-export function layout() {
-  const v = new URLSearchParams(location.search).get('v') || localStorage.getItem('layout') || 'a';
-  return v === 'b' ? 'b' : 'a';
-}
-
 let toReview = () => {};
 
 export async function renderReport(root, r) {
   clear(root);
   const n = r.moves.length;
-  const v = layout();
   let ply = 0;
 
   let orientation = 'white';
@@ -71,8 +63,8 @@ export async function renderReport(root, r) {
 
   const viewer = h('section', { class: 'viewer' }, playerBar(oppSide), boardBox, playerBar(meSide), scrub, coach);
 
-  // ---------------------------------------------------------------- layouts
-  if (v === 'a') {
+  // ---------------------------------------------------------------- layout
+  {
     const reviewPane = h('div', { class: 'pane' }, viewer);
     const summaryPane = h('div', { class: 'pane', hidden: true }, summary());
     const seg = segmented(['Review', 'Summary'], (i) => {
@@ -82,28 +74,13 @@ export async function renderReport(root, r) {
     });
     root.append(h('div', { class: 'report a' }, h('header', { class: 'topline' }, gameLine(), seg.el), reviewPane, summaryPane), nav);
     toReview = () => seg.select(0);
-  } else {
-    root.append(h('div', { class: 'report b' },
-      h('header', { class: 'hero' }, gameLine(), h('h1', { class: 'hero-title' }, headline()), duel(), bigStrip()),
-      summary({ withDuel: false }),
-      h('h2', { class: 'section-title' }, 'Move by move'),
-      viewer), nav);
-    toReview = () => viewer.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-  root.append(designSwitch(v));
 
   // ---------------------------------------------------------------- summary parts
   function gameLine() {
     return h('p', { class: 'game-line' },
       h('span', { class: 'result' }, r.result === '1/2-1/2' ? '½–½' : r.result.replace('-', '–')),
       r.opening ? h('span', { class: 'opening' }, r.opening) : null);
-  }
-
-  function headline() {
-    if (r.termination && /won|drawn|draw/i.test(r.termination)) return r.termination.replace(/\.$/, '');
-    if (r.result === '1-0') return `${r.white} won`;
-    if (r.result === '0-1') return `${r.black} won`;
-    return r.result === '1/2-1/2' ? 'Draw' : 'Unfinished game';
   }
 
   function duel() {
@@ -113,11 +90,7 @@ export async function renderReport(root, r) {
     return h('div', { class: 'duel' }, one('w'), h('span', { class: 'duel-label' }, 'accuracy'), one('b'));
   }
 
-  function bigStrip() {
-    return h('div', { class: 'bigstrip', 'aria-hidden': 'true' }, r.moves.map((m) => h('i', { class: QUIET.has(m.cls) ? 'quiet' : 'loud', style: { '--c': CLASSES[m.cls].color } })));
-  }
-
-  function summary({ withDuel = true } = {}) {
+  function summary() {
     const moments = r.moves.filter((m) => KEY.has(m.cls));
     const table = h('table', { class: 'counts' },
       h('thead', {}, h('tr', {}, h('th', {}, h('span', { class: 'sr' }, 'Class')), h('th', { scope: 'col' }, short(r.white)), h('th', { scope: 'col' }, short(r.black)))),
@@ -125,7 +98,7 @@ export async function renderReport(root, r) {
         h('th', { scope: 'row' }, clsIcon(k, 22), CLASSES[k].label),
         h('td', {}, r.summary.w.counts[k]), h('td', {}, r.summary.b.counts[k])))));
     return h('div', { class: 'summary' },
-      withDuel ? duel() : null,
+      duel(),
       shareButton(),
       moments.length ? h('h2', { class: 'section-title' }, 'Key moments') : null,
       moments.length ? h('ol', { class: 'moments' }, moments.map((m) => h('li', {}, h('button', { class: 'moment', style: { '--c': CLASSES[m.cls].color }, onclick: () => { toReview(); set(m.ply); } },
@@ -138,19 +111,26 @@ export async function renderReport(root, r) {
   }
 
   function shareButton() {
-    const label = h('span', {}, 'Send replay video to chat');
-    const note = h('p', { class: 'share-note' }, 'A short clip of the game with every move graded, plus the share card.');
+    let format = localStorage.getItem('replayFormat') === 'gif' ? 'gif' : 'mp4';
+    const fmt = segmented(['Video (MP4)', 'GIF'], (i) => { format = i ? 'gif' : 'mp4'; localStorage.setItem('replayFormat', format); }, format === 'gif' ? 1 : 0);
+    const label = h('span', {}, 'Send replay to chat');
+    const note = h('p', { class: 'share-note' }, 'A clip of the whole game with every move graded, then the share card. It arrives in your chat with the bot.');
+    const bar = h('div', { class: 'share-progress', hidden: true }, h('i', {}));
     const b = h('button', { class: 'btn share', onclick: async () => {
-      b.disabled = true; label.textContent = 'Rendering the video…'; note.textContent = 'This takes about 15 seconds.';
+      b.disabled = true; bar.hidden = false; bar.classList.remove('done');
+      label.textContent = 'Making your replay…';
+      note.textContent = `Rendering ${Math.ceil(n / 2)} moves. This takes about 15 seconds; keep the app open or close it, it will arrive either way.`;
       try {
-        await api.share(r.id);
-        label.textContent = 'Sent to your chat'; note.textContent = 'Close the app to watch it in the chat with the bot.';
+        await api.share(r.id, format);
+        bar.classList.add('done');
+        label.textContent = format === 'gif' ? 'GIF sent to your chat' : 'Video sent to your chat';
+        note.textContent = 'Close the app to watch it in the chat with the bot.';
         window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
       } catch (e) {
-        b.disabled = false; label.textContent = 'Try again'; note.textContent = e.message || 'Could not send the video.';
+        bar.hidden = true; b.disabled = false; label.textContent = 'Try again'; note.textContent = e.message || 'Could not send the replay.';
       }
     } }, uiIcon('send', 20), label);
-    return h('div', { class: 'share-box' }, b, note);
+    return h('div', { class: 'share-box' }, h('h2', { class: 'section-title first' }, 'Replay'), fmt.el, b, bar, note);
   }
 
   // ---------------------------------------------------------------- behaviour
@@ -280,19 +260,10 @@ export async function renderReport(root, r) {
   set(0);
 }
 
-function segmented(labels, onChange) {
-  const btns = labels.map((l, i) => h('button', { role: 'tab', class: 'seg-btn', 'aria-selected': String(i === 0), onclick: () => select(i) }, l));
+function segmented(labels, onChange, start = 0) {
+  const btns = labels.map((l, i) => h('button', { role: 'tab', class: 'seg-btn', 'aria-selected': String(i === start), onclick: () => select(i) }, l));
   function select(i) { btns.forEach((b, j) => b.setAttribute('aria-selected', String(i === j))); onChange(i); }
   return { el: h('div', { class: 'seg', role: 'tablist' }, btns), select };
-}
-
-// Temporary: lets the user compare the two layouts on the phone; we keep one afterwards.
-function designSwitch(v) {
-  const pick = (x) => { localStorage.setItem('layout', x); const q = new URLSearchParams(location.search); q.delete('v'); location.search = q.toString(); };
-  return h('div', { class: 'design-switch', role: 'group', 'aria-label': 'Layout' },
-    h('span', {}, 'Layout'),
-    h('button', { 'aria-pressed': String(v === 'a'), onclick: () => pick('a') }, 'A'),
-    h('button', { 'aria-pressed': String(v === 'b'), onclick: () => pick('b') }, 'B'));
 }
 
 function drawGraph(box, r) {
